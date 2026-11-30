@@ -1,11 +1,16 @@
-# DiamondPOS v0.3.76 — smaller findings rows, more parts rows
+# DiamondPOS v0.3.77 — conditional kiosk questions
 
-Print estimate worksheet now has4findings rows with smaller spacing,10compact parts rows instead of6, and no bottom disclaimer. Compact questionnaire table retained. Long issue descriptions may still span pages.
+1. Update Store Server and tills, then reload the kiosk page and close older tabs.
+2. Work Order Settings → Customer kiosk · Repair intake questions → Mowers.
+3. Put Does it run? first as Yes/No. Click Set first question: No submits / Yes shows follow-ups. Main Save settings.
+4. Repeat for Handhelds if desired. Existing groups stay unchanged until you apply rules.
 
-Publish after direct main check-in:
-https://github.com/gunchman01/DiamondPOS/releases/new?tag=v0.3.76&target=main
+No submits immediately without Send; Yes reveals follow-ups. Hidden questions/answers are omitted from that saved/printed submission. Custom show/finish rules can use earlier choice questions. Not sure requires manual Send unless separately configured to finish. A required visible question before the terminal one must be answered first.
 
-Wait for installer assets and update server/tills. No new migration or website changes.476 regression checks/typecheck/build passed; reprint the same ticket at the shop to confirm page count and writing space.
+No website upload/new migration (schema47 unchanged). Old snapshots stay unchanged. Test on a non-live ticket and confirm No sends once / Yes asks follow-ups before store use; actual device visual interaction not tested here.483 regression checks/typecheck/build checked before commit.
+
+Publish after main check-in:
+https://github.com/gunchman01/DiamondPOS/releases/new?tag=v0.3.77&target=main
 
 ## Git commands
 
@@ -17,12 +22,13 @@ git status
 git pull --ff-only origin main
 npm ci
 npm run typecheck
+npm test
 npm run build
 ```
 
-Only if publishing via Git instead of the release page:
+Only if publishing via Git instead of release page:
 
 ```bash
-git tag v0.3.76
-git push origin v0.3.76
+git tag v0.3.77
+git push origin v0.3.77
 ```

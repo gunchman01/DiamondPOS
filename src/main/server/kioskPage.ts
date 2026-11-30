@@ -1,3 +1,4 @@
+import {intakeBranch} from '../../shared/repairIntake'
 /**
  * The customer kiosk web page (served at /kiosk). One self-contained HTML page
  * with plain JavaScript, so it runs in Safari on any iPad with nothing to install.
@@ -243,7 +244,7 @@ export const kioskPageHtml = /* html */ `<!doctype html>
 
   function connect() {
     if (es) es.close();
-    es = new EventSource('/kiosk/api/events?review=2&intake=1&token=' + encodeURIComponent(token));
+    es = new EventSource('/kiosk/api/events?review=2&intake=2&token=' + encodeURIComponent(token));
     es.onopen = function () { $('offline').hidden = true; };
     es.onmessage = function (e) { try { handle(JSON.parse(e.data)); } catch (x) {} };
     es.onerror = function () {
@@ -321,16 +322,28 @@ export const kioskPageHtml = /* html */ `<!doctype html>
 
 
   var repairQuestions=[];
+  var intakeBranch = ${intakeBranch.toString()};
   function openRepair(data){
     repairQuestions=data.questions;show('repair');$('repairUnit').textContent=data.number+' — '+data.unitLabel;
-    $('repairSubmit').disabled=false;$('repairError').textContent='';
+    $('repairSubmit').disabled=false;$('repairCancel').disabled=false;$('repairError').textContent='';
     repairQuestions.forEach(function(q){var label=document.createElement('label');label.textContent=q.label+(q.required?' *':'');label.style.display='block';label.style.marginBottom='18px';var input;
       if(q.type==='text'){input=document.createElement('textarea');input.rows=3;input.maxLength=2000;}
       else{input=document.createElement('select');var blank=document.createElement('option');blank.value='';blank.textContent='Choose…';input.appendChild(blank);(q.type==='yesno'?['Yes','No','Not sure']:q.choices).forEach(function(value){var o=document.createElement('option');o.value=value;o.textContent=value;input.appendChild(o);});}
-      input.id='repair-q-'+q.id;input.required=q.required;input.style.width='100%';input.style.display='block';input.style.fontSize='20px';input.style.padding='12px';label.appendChild(input);$('repairQuestions').appendChild(label);
+      label.id='repair-label-'+q.id;input.addEventListener('change',function(){updateRepairBranch(true);});input.id='repair-q-'+q.id;input.required=q.required;input.style.width='100%';input.style.display='block';input.style.fontSize='20px';input.style.padding='12px';label.appendChild(input);if(q.endOn&&q.endOn.length){var hint=document.createElement('small');hint.textContent='Selecting '+q.endOn.join(' or ')+' submits your answers immediately.';hint.style.display='block';hint.style.fontSize='15px';label.appendChild(hint);}$('repairQuestions').appendChild(label);
     });
+    updateRepairBranch(false);
   }
-  $('repairForm').addEventListener('submit',function(e){e.preventDefault();if(busy||!sessionId)return;var id=sessionId,answers={};repairQuestions.forEach(function(q){answers[q.id]=$('repair-q-'+q.id).value;});busy=true;$('repairSubmit').disabled=true;$('repairError').textContent='';api('POST','/kiosk/api/repair-submit',{token:token,sessionId:id,answers:answers}).then(function(){if(sessionId===id)showThanks('',false);}).catch(function(e){if(sessionId===id){busy=false;$('repairSubmit').disabled=false;$('repairError').textContent=e.message;}});});
+  function updateRepairBranch(auto){
+    var answers={};repairQuestions.forEach(function(q){answers[q.id]=$('repair-q-'+q.id).value;});
+    var branch=intakeBranch(repairQuestions,answers),visible={};branch.questions.forEach(function(q){visible[q.id]=true;});
+    repairQuestions.forEach(function(q){var input=$('repair-q-'+q.id);$('repair-label-'+q.id).hidden=!visible[q.id];input.disabled=busy||!visible[q.id];input.required=!!visible[q.id]&&q.required;if(!visible[q.id])input.value='';});
+    if(auto&&branch.finished&&branch.questions.every(function(q){return !q.required||$('repair-q-'+q.id).value.trim();}))submitRepair();
+  }
+  function submitRepair(){
+    if(busy||!sessionId)return;var id=sessionId,all={};repairQuestions.forEach(function(q){all[q.id]=$('repair-q-'+q.id).value;});var answers={};intakeBranch(repairQuestions,all).questions.forEach(function(q){answers[q.id]=all[q.id];});busy=true;$('repairSubmit').disabled=true;$('repairCancel').disabled=true;repairQuestions.forEach(function(q){$('repair-q-'+q.id).disabled=true;});$('repairError').textContent='';
+    api('POST','/kiosk/api/repair-submit',{token:token,sessionId:id,answers:answers}).then(function(){if(sessionId===id)showThanks('',false);}).catch(function(e){if(sessionId===id){busy=false;$('repairSubmit').disabled=false;$('repairCancel').disabled=false;updateRepairBranch(false);$('repairError').textContent=e.message;}});
+  }
+  $('repairForm').addEventListener('submit',function(e){e.preventDefault();submitRepair();});
   $('repairCancel').addEventListener('click',function(){if(busy)return;var id=sessionId;sessionId=null;show('idle');if(id)api('POST','/kiosk/api/cancel',{token:token,sessionId:id}).catch(function(){});});
 
   $('signup').addEventListener('submit', function (e) {

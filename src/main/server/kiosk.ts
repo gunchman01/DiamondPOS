@@ -17,6 +17,7 @@
  * but can only show the logo and submit a form for an open session. They never
  * return customer data except a limited, staff-initiated contact verification form, scoped to the assigned active kiosk session. Till endpoints live under /api and need the pairing code.
  */
+import {intakeBranch} from '../../shared/repairIntake'
 import {intakeSettings,saveIntakeSettings,intakeAnswers,withLatestIntakeIssue} from './repairIntake'
 import type {IntakeQuestion} from '../../shared/repairIntake'
 import type express from 'express'
@@ -156,7 +157,7 @@ export function registerKioskRoutes(app: express.Express, db: DB, readSettings: 
     wrap((req, res) => {
       const k = kioskByToken(req.query.token)
       res.locals.kioskReviewVersion=req.query.review==='2'?2:0
-      res.locals.kioskIntakeVersion=req.query.intake==='1'?1:0
+      res.locals.kioskIntakeVersion=req.query.intake==='2'?2:req.query.intake==='1'?1:0
       res.writeHead(200, {
         'Content-Type': 'text/event-stream',
         'Cache-Control': 'no-cache',
@@ -166,7 +167,7 @@ export function registerKioskRoutes(app: express.Express, db: DB, readSettings: 
       if (!streams.has(k.id)) streams.set(k.id, new Set())
       streams.get(k.id)!.add(res)
       const open = openSessionFor(k.id)
-      res.write(`data: ${JSON.stringify(open && (!open.targetId || res.locals.kioskReviewVersion===2) && (!open.repair||res.locals.kioskIntakeVersion===1) ? { type: 'form', sessionId: open.id } : { type: 'idle' })}\n\n`)
+      res.write(`data: ${JSON.stringify(open && (!open.targetId || res.locals.kioskReviewVersion===2) && (!open.repair||res.locals.kioskIntakeVersion>=(open.repair.questions.some(q=>q.showWhen||q.endOn?.length)?2:1)) ? { type: 'form', sessionId: open.id } : { type: 'idle' })}\n\n`)
       const ping = setInterval(() => res.write(': ping\n\n'), 20_000) // keeps Wi-Fi / proxies from closing it
       // Note: listen on the RESPONSE. req 'close' fires as soon as the request has been read.
       res.on('close', () => {
@@ -315,7 +316,7 @@ export function registerKioskRoutes(app: express.Express, db: DB, readSettings: 
     db.transaction(()=>{
       const w=db.prepare('SELECT w.customer_id,w.unit_id,w.status,w.problem,u.category FROM work_orders w JOIN customer_units u ON u.id=w.unit_id WHERE w.id=?').get(repair.workOrderId) as any
       if(!w||w.status==='closed'||w.customer_id!==repair.customerId||w.unit_id!==repair.unitId||w.category!==repair.category)throw new HttpErr(409,'This work order changed. Ask staff to resend the questions.')
-      db.prepare('INSERT INTO work_order_intakes(id,work_order_id,unit_id,customer_id,category,unit_label,questions_json,answers_json,submitted_at) VALUES (?,?,?,?,?,?,?,?,?)').run(s.id,repair.workOrderId,repair.unitId,repair.customerId,repair.category,repair.unitLabel,JSON.stringify(repair.questions),JSON.stringify(answers),new Date().toISOString())
+      db.prepare('INSERT INTO work_order_intakes(id,work_order_id,unit_id,customer_id,category,unit_label,questions_json,answers_json,submitted_at) VALUES (?,?,?,?,?,?,?,?,?)').run(s.id,repair.workOrderId,repair.unitId,repair.customerId,repair.category,repair.unitLabel,JSON.stringify(intakeBranch(repair.questions,answers).questions),JSON.stringify(answers),new Date().toISOString())
       const problem=withLatestIntakeIssue(db,repair.workOrderId,w.problem)
       db.prepare("UPDATE work_orders SET problem=?,updated_at=datetime('now') WHERE id=?").run(problem,repair.workOrderId)
       db.prepare('INSERT INTO work_order_history(work_order_id,note,by_name) VALUES (?,?,?)').run(repair.workOrderId,'Customer completed repair intake questions on kiosk; answers added to reported issue for printing. Staff review required.',s.kioskName)
@@ -442,7 +443,7 @@ export function registerKioskRoutes(app: express.Express, db: DB, readSettings: 
 
       if(target && [...(streams.get(kiosk.id)??[])].some(r=>r.locals.kioskReviewVersion!==2))throw new HttpErr(409,'Reload the kiosk browser page and close any other kiosk tabs, then try Validate on kiosk again. The open page does not support customer validation.')
 
-      if(repair&&[...(streams.get(kiosk.id)??[])].some(r=>r.locals.kioskIntakeVersion!==1))throw new HttpErr(409,'Reload the kiosk browser page and close older kiosk tabs before sending repair questions.')
+      if(repair&&[...(streams.get(kiosk.id)??[])].some(r=>r.locals.kioskIntakeVersion<(repair!.questions.some(q=>q.showWhen||q.endOn?.length)?2:1)))throw new HttpErr(409,'Reload the kiosk browser page and close older kiosk tabs before sending repair questions.')
       // A newer request replaces an older unanswered one on the same kiosk
       const old = openSessionFor(kiosk.id)
       if (old) finish(old, 'cancelled')

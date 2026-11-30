@@ -1,5 +1,5 @@
 import type {UnitCategory} from './workorders'
-export type IntakeQuestion={id:string;label:string;type:'text'|'yesno'|'choice';required:boolean;choices:string[]}
+export type IntakeQuestion={id:string;label:string;type:'text'|'yesno'|'choice';required:boolean;choices:string[];showWhen?:{questionId:string;answer:string};endOn?:string[]}
 export type IntakeSettings=Record<UnitCategory,IntakeQuestion[]>
 export interface IntakeResponse {id:string;category:UnitCategory;unitLabel:string;submittedAt:string;questions:IntakeQuestion[];answers:Record<string,string>}
 const question=(id:string,label:string,type:IntakeQuestion['type']='text'):IntakeQuestion=>({id,label,type,required:true,choices:[]})
@@ -19,4 +19,15 @@ export function mergeIntakeProblemDraft(draft:string,previous:string,fresh:strin
  const addition=fresh.startsWith(previous)&&previous!==PENDING_REPAIR_ISSUE?fresh.slice(previous.length).trim():fresh
  const base=draft===PENDING_REPAIR_ISSUE?'':draft
  return !addition||base.includes(addition)?base:[base,addition].filter(Boolean).join('\n\n')
+}
+
+/** Self-contained: the same function is embedded in the kiosk page and used by server validation. */
+export function intakeBranch(questions:IntakeQuestion[],answers:Record<string,string>){
+ const visible:IntakeQuestion[]=[],shown=new Set<string>();let finished=false
+ for(const q of questions){
+  if(q.showWhen&&(!shown.has(q.showWhen.questionId)||answers[q.showWhen.questionId]!==q.showWhen.answer))continue
+  visible.push(q);shown.add(q.id)
+  if(q.endOn?.includes(String(answers[q.id]??'').trim())){finished=true;break}
+ }
+ return {questions:visible,finished}
 }

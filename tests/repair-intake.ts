@@ -8,7 +8,7 @@ import path from 'node:path'
 import vm from 'node:vm'
 import {openDatabase} from '../src/main/server/db'
 import {createApp} from '../src/main/server'
-import {intakeSettings,saveIntakeSettings,workOrderIntakes} from '../src/main/server/repairIntake'
+import {intakeSettings,saveIntakeSettings,workOrderIntakes,intakeAnswers} from '../src/main/server/repairIntake'
 import {kioskPageHtml} from '../src/main/server/kioskPage'
 export async function testRepairIntake(check:(n:string,f:()=>void)=>void,dir:string){
  const file=path.join(dir,'repair-intake.db'),db=openDatabase(file)
@@ -63,18 +63,42 @@ export async function testRepairIntake(check:(n:string,f:()=>void)=>void,dir:str
   check('dispatch picks handheld questions from current unit category rather than the previous mower form',()=>{assert.ok(handForm.data.repair.questions.some((q:any)=>q.label.includes('blowing')));assert.ok(!handForm.data.repair.questions.some((q:any)=>q.id==='symptom'))})
   const close=await call(`/api/workorders/${closed}/intake-kiosk`,{tillName:'Repair till'})
   check('closed jobs cannot start another intake and saved responses remain after settings change',()=>{assert.equal(close.status,409);assert.equal(workOrderIntakes(db,id)[0].questions[0].label,'Does it start?')})
+  const branchSettings=intakeSettings(db);branchSettings.handheld=[{id:'run',label:'Does it run?',type:'yesno',required:true,choices:[],endOn:['No']},{id:'follow',label:'Describe the running problem',type:'text',required:true,choices:[],showWhen:{questionId:'run',answer:'Yes'}}]
+  saveIntakeSettings(db,branchSettings)
+  const legacyBranch=await call(`/api/workorders/${id}/intake-kiosk`,{tillName:'Repair till'})
+  check('conditional questionnaires require an updated kiosk page instead of silently showing every question',()=>{assert.equal(legacyBranch.status,409);assert.match(legacyBranch.data.error,/Reload/)})
+  abort.abort();await reader.cancel().catch(()=>{});await new Promise<void>(r=>setTimeout(r,20))
+  const modernAbort=new AbortController(),modern=await fetch(base+'/kiosk/api/events?review=2&intake=2&token=repair-token',{signal:modernAbort.signal}),modernReader=modern.body!.getReader();await modernReader.read()
+  try{
+   const noSession=await start(),no=await submit(noSession,{run:'No',follow:'FORGED HIDDEN ANSWER'})
+   check('No completes immediately without required follow-ups and hidden answers/questions are omitted from saved issue and print data',()=>{assert.equal(no.status,200);const latest=workOrderIntakes(db,id)[0];assert.deepEqual(latest.questions.map(q=>q.id),['run']);assert.deepEqual(latest.answers,{run:'No'});const w=loadWorkOrder(db,id,readSettings(db).taxRate)!;assert.ok(!w.problem.includes('FORGED HIDDEN ANSWER'));assert.ok(!mechanicWorksheetHtml(w,readSettings(db)).includes('Describe the running problem'))})
+   const yesSession=await start(),missingFollow=await submit(yesSession,{run:'Yes'}),yes=await submit(yesSession,{run:'Yes',follow:'Runs rough'})
+   check('Yes reveals required follow-ups and saves their answers with the reached questions',()=>{assert.equal(missingFollow.status,400);assert.equal(yes.status,200);const latest=workOrderIntakes(db,id)[0];assert.equal(latest.questions.length,2);assert.equal(latest.answers.follow,'Runs rough')})
+   check('routing rules cannot refer forward, form cycles, use unknown choices or end a free-text question',()=>{
+    for(const questions of [ [{...branchSettings.handheld[0],showWhen:{questionId:'follow',answer:'Yes'}},branchSettings.handheld[1]], [{...branchSettings.handheld[0],endOn:['Invalid']},branchSettings.handheld[1]], [branchSettings.handheld[0],{...branchSettings.handheld[1],endOn:['Anything']}] ])assert.throws(()=>saveIntakeSettings(db,{...branchSettings,handheld:questions}))
+    assert.deepEqual(intakeSettings(db),branchSettings)
+    assert.throws(()=>intakeAnswers(branchSettings.handheld,{run:' Yes ',follow:''}),/Please answer/);assert.deepEqual(intakeAnswers(branchSettings.handheld,{run:' No ',follow:'stale hidden value'}),{run:'No'})
+   })
+  }finally{modernAbort.abort();await modernReader.cancel().catch(()=>{})}
   await testRepairScript(check)
  }finally{abort.abort();await reader.cancel().catch(()=>{});await new Promise<void>(r=>server.close(()=>r()));db.close()}
- const reopened=openDatabase(file);try{check('customer intake snapshots survive server/database restart',()=>{assert.equal(workOrderIntakes(reopened,id).length,1);assert.equal(workOrderIntakes(reopened,id)[0].answers.starts,'No')})}finally{reopened.close()}
+ const reopened=openDatabase(file);try{check('customer intake snapshots survive server/database restart',()=>{assert.equal(workOrderIntakes(reopened,id).length,3);assert.equal(workOrderIntakes(reopened,id).find(r=>r.answers.starts!==undefined)!.answers.starts,'No')})}finally{reopened.close()}
 }
 async function testRepairScript(check:(n:string,f:()=>void)=>void){
- const elements=new Map<string,any>(),timers=new Map<number,{fn:()=>void;ms:number}>();let seq=0,events:any;const posts:any[]=[]
+ const elements=new Map<string,any>(),timers=new Map<number,{fn:()=>void;ms:number}>();let seq=0,events:any,branching=false;const posts:any[]=[]
  function make(){return {id:'',textContent:'',innerHTML:'',value:'',hidden:true,checked:false,disabled:false,style:{},children:[] as any[],listeners:{} as any,appendChild(child:any){this.children.push(child);if(child.id)elements.set(child.id,child)},addEventListener(kind:string,fn:any){this.listeners[kind]=fn},blur(){},focus(){}}}
  const node=(id:string)=>{if(!elements.has(id))elements.set(id,make());return elements.get(id)}
- const context={document:{getElementById:node,createElement:()=>make(),addEventListener(){},activeElement:null,title:''},localStorage:{getItem:()=> 'script-token',setItem(){},removeItem(){}},EventSource:function(this:any){events=this;this.close=()=>{}},fetch:async(url:string,o:any)=>{if(o.body)posts.push({url,body:JSON.parse(o.body)});return {ok:true,status:200,json:async()=>url.startsWith('/kiosk/api/info')?{storeName:'Test',hasLogo:false}:url.startsWith('/kiosk/api/session')?{mode:'repair',repair:{number:'WO-000001',unitLabel:'Mower',questions:[{id:'issue',label:'Describe <script> damage',type:'text',required:true,choices:[]}]}}:{ok:true}}},setTimeout:(fn:()=>void,ms:number)=>{timers.set(++seq,{fn,ms});return seq},clearTimeout:(id:number)=>timers.delete(id),Date,JSON,encodeURIComponent}
+ const context={document:{getElementById:node,createElement:()=>make(),addEventListener(){},activeElement:null,title:''},localStorage:{getItem:()=> 'script-token',setItem(){},removeItem(){}},EventSource:function(this:any){events=this;this.close=()=>{}},fetch:async(url:string,o:any)=>{if(o.body)posts.push({url,body:JSON.parse(o.body)});return {ok:true,status:200,json:async()=>url.startsWith('/kiosk/api/info')?{storeName:'Test',hasLogo:false}:url.startsWith('/kiosk/api/session')?{mode:'repair',repair:{number:'WO-000001',unitLabel:'Mower',questions:branching?[{id:'run',label:'Does it run?',type:'yesno',required:true,choices:[],endOn:['No']},{id:'follow',label:'What goes wrong?',type:'text',required:true,choices:[],showWhen:{questionId:'run',answer:'Yes'}}]:[{id:'issue',label:'Describe <script> damage',type:'text',required:true,choices:[]}]}}:{ok:true}}},setTimeout:(fn:()=>void,ms:number)=>{timers.set(++seq,{fn,ms});return seq},clearTimeout:(id:number)=>timers.delete(id),Date,JSON,encodeURIComponent}
  vm.runInNewContext(kioskPageHtml.match(/<script>([\s\S]*?)<\/script>/)![1],context)
  const flush=async()=>{await new Promise<void>(r=>setImmediate(r));await new Promise<void>(r=>setImmediate(r))};await flush();events.onmessage({data:JSON.stringify({type:'form',sessionId:'repair-session'})});await flush()
  check('actual kiosk script renders repair questions as text without showing the signup form',()=>{assert.equal(node('repair').hidden,false);assert.equal(node('form').hidden,true);assert.equal(node('repairQuestions').children[0].textContent,'Describe <script> damage *');assert.equal(node('repair-q-issue').required,true);assert.ok([...timers.values()].some(t=>t.ms===300000))})
  node('repair-q-issue').value='Existing dent';node('repairForm').listeners.submit({preventDefault(){}});await flush()
  check('actual kiosk script submits answers to repair endpoint and clears displayed unit/questions on completion',()=>{assert.equal(posts.at(-1).url,'/kiosk/api/repair-submit');assert.equal(posts.at(-1).body.answers.issue,'Existing dent');assert.equal(node('repair').hidden,true);assert.equal(node('repairUnit').textContent,'');assert.equal(node('repairQuestions').innerHTML,'')})
+ branching=true;const before=posts.length;events.onmessage({data:JSON.stringify({type:'form',sessionId:'branch-session'})});await flush()
+ check('kiosk initially hides conditional required follow-ups',()=>{assert.equal(node('repair-label-follow').hidden,true);assert.equal(node('repair-q-follow').required,false);assert.equal(node('repair-q-follow').disabled,true)})
+ node('repair-q-run').value='Yes';node('repair-q-run').listeners.change();await flush()
+ check('Yes shows follow-up questions without submitting the questionnaire',()=>{assert.equal(node('repair-label-follow').hidden,false);assert.equal(node('repair-q-follow').required,true);assert.equal(posts.length,before)})
+ node('repair-q-follow').value='Previously typed answer';node('repair-q-run').value='No';node('repair-q-run').listeners.change();await flush()
+ check('No automatically submits once without a Send tap, discards hidden answers and returns to thanks',()=>{assert.equal(posts.length,before+1);assert.deepEqual(JSON.parse(JSON.stringify(posts.at(-1).body.answers)),{run:'No'});assert.equal(node('repair-q-follow').value,'');assert.equal(node('repair').hidden,true);node('repair-q-run').listeners.change();assert.equal(posts.length,before+1)})
+
 }

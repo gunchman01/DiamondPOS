@@ -14,6 +14,12 @@ How to write a section (newest at the top):
 
 ---
 
+## v0.3.77 - 30 November 2026
+- Kiosk repair questions can now appear based on an earlier answer. Configure separate rules for mowers, handhelds and other equipment.
+- Set “Does it run?” so No finishes and submits immediately, while Yes shows follow-up questions. A shortcut applies that pattern to the selected category.
+- Hidden questions are not required and are left off the saved answers and printed questionnaire. Previous submissions retain their original questions.
+- Update the Store Server and tills, reload the kiosk browser and close older kiosk tabs before using conditional questions. Existing questionnaires keep their behavior until rules are configured.
+
 ## v0.3.76 - 24 November 2026
 - Mechanic estimate worksheet now has four smaller findings rows instead of five.
 - Parts needed now has ten compact rows instead of six, and the bottom disclaimer is removed to save space.

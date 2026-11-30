@@ -1022,3 +1022,15 @@ The mechanic worksheet and full work order print customer intake as a two-column
 
 ### Mechanic worksheet spacing
 The estimate worksheet has four ruled findings lines and ten compact parts rows (part number, description and quantity). The bottom disclaimer has been removed. Customer questionnaire printing remains in its compact Question / Answer table. Long issue descriptions can still use extra pages.
+
+
+### Conditional repair questions
+Open **Work Order Settings → Customer kiosk · Repair intake questions** and select Mowers or Handhelds. Put **Does it run?** first as a Yes/No question, click **Set first question: No submits / Yes shows follow-ups**, then main **Save settings**. Repeat for the other category if desired. This shortcut replaces that category's display/finish rules. Existing question wording is kept.
+
+**No submits immediately** without another Send tap. **Yes reveals the follow-ups** for the customer to complete. Not sure does not auto-submit unless you configure it as a finish answer; with this shortcut it leaves the first answer available for manual submission. The kiosk warns the customer which selection submits immediately. If another required visible question comes before a finish rule, it must be answered first.
+
+For custom branching, each question has **Show this question → Always / When [earlier question]**, then an answer to match. The parent must be an earlier Yes/No or multiple-choice question in the same category. You can nest follow-ups; hidden parents cannot activate their children. **Finish and submit when answer is** ends all remaining questions for the chosen answer. Removing a parent clears rules depending on it. Reordering or changing choices may require correcting rules before saving.
+
+Hidden answers are cleared if the customer changes the earlier answer. Required hidden questions cannot block submission, and they are not stored or printed as Not answered. Only questions reached on that submission appear in its saved snapshot and compact printed table. Old snapshots remain unchanged. Changing settings affects new requests, not a form already sent to the kiosk.
+
+Update Store Server and all tills, reload the kiosk page and close older tabs. Old pages cannot accept conditional questionnaires and show a reload instruction on the till. No website upload or new database migration is needed. Existing custom questionnaires do not change until you configure their rules.

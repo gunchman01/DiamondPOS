@@ -1,5 +1,5 @@
-DiamondPOS v0.3.76 direct check-in
-Baseline main 77e421868210898611f255cbf38ade6bc063d3df
+DiamondPOS v0.3.77 direct check-in
+Baseline main 212165a17abba69de76447ab63f85a89da76a88a
 
 CHANGED-FILES.txt
 CHANGELOG.md
@@ -9,6 +9,10 @@ TESTING-NOTES.md
 docs/PROJECT_NOTES.md
 package-lock.json
 package.json
+src/main/server/kiosk.ts
+src/main/server/kioskPage.ts
+src/main/server/repairIntake.ts
 src/renderer/src/help/USER_MANUAL.md
-src/renderer/src/mechanicWorksheet.ts
-tests/mechanic-worksheet.ts
+src/renderer/src/screens/RepairIntakeSettings.tsx
+src/shared/repairIntake.ts
+tests/repair-intake.ts
