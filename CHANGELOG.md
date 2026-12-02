@@ -14,6 +14,9 @@ How to write a section (newest at the top):
 
 ---
 
+## v0.3.82 - 2 Dec 2026
+- Customer selection in sales, account payments and new work orders now reminds staff when mobile or email is missing. Enter the details, send the selected customer to the kiosk, or continue for now.
+
 ## v0.3.81 - 2 Dec 2026
 > Update Store Server first, then tills.
 - Enter or edit repair intake answers at the till, during check-in or on an open work order. The questionnaire follows the same conditional questions and prints with the reported issue. Earlier submissions stay in history.

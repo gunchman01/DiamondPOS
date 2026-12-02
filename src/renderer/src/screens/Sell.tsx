@@ -1,3 +1,4 @@
+import CustomerContactCheck from './CustomerContactCheck'
 import CustomerSearch from '../CustomerSearch'
 import AccountBalancePicker from './AccountBalancePicker'
 import type { ItemCostSummary } from '../../../shared/receiving'
@@ -849,6 +850,8 @@ export default function Sell({
 
   return (
     <div className="register qb-sale" onPointerDown={e=>{for(const menu of e.currentTarget.querySelectorAll<HTMLDetailsElement>('details[open]'))if(!menu.contains(e.target as Node))menu.open=false}} onKeyDown={e=>{if(e.key==='Escape')for(const menu of e.currentTarget.querySelectorAll<HTMLDetailsElement>('details[open]'))menu.open=false}}>
+      {customer&&<CustomerContactCheck key={customer.id} customer={customer} tillName={boot.config.tillName} onUpdated={c=>attachCustomer(c,'Customer updated')}/>}
+      {accountCustomer&&<CustomerContactCheck key={'account-'+accountCustomer.id} customer={accountCustomer} tillName={boot.config.tillName} onUpdated={setAccountCustomer}/>}
       {cancelWaiting&&<div className="modal-backdrop"><div className="modal" role="status"><h2>Cancelling held receipt…</h2><p>Waiting for the Store Server to confirm cancellation and release reserved stock.</p></div></div>}
       {viewAccount&&accountCustomer&&<CustomerAccountDialog key={accountCustomer.id} customer={accountCustomer} onClose={()=>{setViewAccount(false);setAccountCustomer(null);focusScan()}}/>}
       {accountPicker&&<AccountBalancePicker onCancel={()=>{setAccountPicker(false);focusScan()}} onPick={chosen=>{setAccountPicker(false);setAccountCustomer(chosen);setViewAccount(true)}}/>}

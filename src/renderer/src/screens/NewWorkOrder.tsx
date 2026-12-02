@@ -1,3 +1,4 @@
+import CustomerContactCheck from './CustomerContactCheck'
 import StaffRepairIntake from './StaffRepairIntake'
 import CustomerEditor from './CustomerEditor'
 import { useEffect, useState } from 'react'
@@ -102,6 +103,7 @@ export default function NewWorkOrder(props: {
 
   return (
     <div className="modal-backdrop">
+      {customer&&<CustomerContactCheck key={customer.id} customer={customer} tillName={props.by} onUpdated={setCustomer}/>}
       <div className="modal new-wo" onKeyDown={(e) => e.key === 'Escape' && !addingUnit && !editingCustomer && !busy && props.onCancel()}>
         <h2>New work order</h2>
 

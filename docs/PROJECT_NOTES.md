@@ -71,6 +71,11 @@ git tag vX.Y.Z-beta.1 && git push origin vX.Y.Z-beta.1   # beta (pre-release)
 
 ## Progress log
 
+### 2 December 2026 — v0.3.82 contact reminder on customer selection
+
+When selecting a customer in Make a Sale, payment on account, or new repair check-in, missing mobile/email details trigger a reminder identifying the missing fields. Choose Enter details to edit the existing record, Send to kiosk for customer validation, or Continue for now if the information is unavailable. A complete record shows no prompt. Dismissing avoids repeated prompts during that selection; removing/selecting another customer resets it. Kiosk validation still requires both fields and respects the shared-kiosk busy guard. The reminder does not grant marketing permission. Shared CustomerContactCheck reuses CustomerEditor/KioskSignup and returns saved records to the active transaction. Whitespace counts as missing. No server/schema/financial changes.
+
+
 ### 2 December 2026 — v0.3.81 staff intake and contact editing
 
 Staff can enter or correct repair intake answers without a kiosk. At new check-in, select customer and unit, then Check in & enter answers at till; the checked-in ticket remains if you cancel the questionnaire. Fees can be collected later from that ticket. On an open work order choose Customer repair intake → Enter / edit answers at till. Conditional questions still apply; staff click Save answers explicitly. Corrections create a new snapshot and history entry, retain earlier answers, and replace the latest questionnaire block in the reported issue used for printing. Closed tickets cannot be changed. Cancel any active kiosk questionnaire first. Concurrent equipment/answer changes require reopening the form. Reuses CustomerEditor for contact edits from new/existing WO. Authenticated GET/POST staff-intake endpoints; SHA256 revision binds unit/category/question configuration/latest response. Request UUID makes identical retries idempotent. No migration (schema47/minclient70).
@@ -800,6 +805,8 @@ Store setup: **QuickBooks Enterprise Gold (latest)** on the same network; QuickB
 ---
 
 ## Next up (backlog, in rough priority order)
+
+- Verify82 selection reminder on Windows for mobile missing/email missing/both, Enter details, kiosk busy/cancel/success and Continue for now.
 
 - Verify81 staff questionnaire entry/correction, contact editing and compact printed Q/A on Windows; check conditional No/Yes and fees collected later.
 
