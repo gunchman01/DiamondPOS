@@ -1,2 +1,2 @@
-# v0.3.79 validation
-497 regression checks, typecheck and build passed. Real SQLite/API tests cover five concurrent station requests (one succeeds, four busy), cross-mode validation blocked while signup is active, stale cancellation preserving the next session, required mobile/email on confirmation and edited submission, invalid mobile rejection, successful correction without marketing opt-in, and browser-script editing/required-field behavior. Existing repair-intake and kiosk tests now explicitly cancel before starting another request. Windows/tablet multi-station store testing remains. No live store data, messages, printing or QuickBooks actions performed.
+# v0.3.80
+Build checked for the kiosk label change. Email uses a visible opt span outside the verification rule hiding req asterisks; required email/mobile enforcement is unchanged. Physical kiosk verification pending.

@@ -71,6 +71,11 @@ git tag vX.Y.Z-beta.1 && git push origin vX.Y.Z-beta.1   # beta (pre-release)
 
 ## Progress log
 
+### 2 December 2026 — v0.3.80 email required label
+
+Email now uses an explicit visible (required) label, outside the verification CSS that hides signup asterisks. Required email/mobile validation unchanged. Update server and reload kiosk. No migration.
+
+
 ### 2 December 2026 — v0.3.79 shared kiosk / required validation contact
 
 One paired kiosk can serve the Store Server and four tills. An active signup, validation or repair questionnaire stays with its initiating station; other requests show Kiosk busy with station/task and a manual retry. Completion, cancellation or the five-minute timeout releases it. No queue or forced takeover. Existing-customer validation requires a valid mobile phone number and email, including Accept details; incomplete contacts open for editing. Tax exemption remains read-only and contact collection does not grant marketing permission. New signup mobile stays optional. No migration (schema47/minclient70). Server guards concurrent starts and stale cancellation; session ownership is scoped to the DB. See TESTING-NOTES.md.
@@ -790,6 +795,8 @@ Store setup: **QuickBooks Enterprise Gold (latest)** on the same network; QuickB
 ---
 
 ## Next up (backlog, in rough priority order)
+
+- Verify80 Email (required) and Mobile (required) on the physical kiosk after reload.
 
 - Verify79 with Store Server and four tills sharing one kiosk; confirm busy/retry and missing mobile/email correction after kiosk reload.
 

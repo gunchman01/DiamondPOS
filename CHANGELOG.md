@@ -14,6 +14,10 @@ How to write a section (newest at the top):
 
 ---
 
+## v0.3.80 - 2 Dec 2026
+- Fixed: Email now visibly says (required) during kiosk customer validation. Its required marker was hidden with the other original signup markers; email validation was already enforced.
+- Update Store Server and reload the kiosk browser.
+
 ## v0.3.79 - 2 Dec 2026
 > Update Store Server first, then tills, and reload the kiosk browser.
 - Share one kiosk across all stations without interrupting an active customer. Busy requests show the station and task; retry when available.

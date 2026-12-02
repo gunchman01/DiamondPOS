@@ -1,5 +1,5 @@
-DiamondPOS v0.3.78 direct check-in
-Baseline main 289a88d704ebadcdf9b0713d824fddba2fa3e887
+DiamondPOS v0.3.80
+Baseline 7366765fd63f1ff652ed191e24e3dc89dfd55b93
 
 CHANGED-FILES.txt
 CHANGELOG.md
@@ -9,11 +9,5 @@ TESTING-NOTES.md
 docs/PROJECT_NOTES.md
 package-lock.json
 package.json
-src/main/server/workOrderTiming.ts
-src/main/server/workorders.ts
+src/main/server/kioskPage.ts
 src/renderer/src/help/USER_MANUAL.md
-src/renderer/src/screens/WorkOrders.tsx
-src/shared/workOrderTiming.ts
-src/shared/workorders.ts
-tests/regressions.ts
-tests/work-order-timing.ts

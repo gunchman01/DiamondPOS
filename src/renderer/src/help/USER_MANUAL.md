@@ -1045,3 +1045,6 @@ Cancelled tickets stop at cancellation time. If a ticket is reopened, counting c
 ## Shared kiosk and required validation contact (v0.3.79)
 
 One paired kiosk can serve the Store Server and four tills. An active signup, validation or repair questionnaire stays with its initiating station; other requests show Kiosk busy with station/task and a manual retry. Completion, cancellation or the five-minute timeout releases it. No queue or forced takeover. Existing-customer validation requires a valid mobile phone number and email, including Accept details; incomplete contacts open for editing. Tax exemption remains read-only and contact collection does not grant marketing permission. New signup mobile stays optional. Update Store Server first, then tills, and reload the kiosk page. With exactly one paired kiosk every station uses it automatically; the linked till is a preference when multiple kiosks exist.
+
+
+v0.3.80: Email visibly says **(required)** on kiosk validation, as does Mobile. Update Store Server and reload the kiosk browser.

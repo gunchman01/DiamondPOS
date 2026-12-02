@@ -115,7 +115,7 @@ export const kioskPageHtml = /* html */ `<!doctype html>
     </div>
     <div class="grid2">
       <label>Phone <span class="req">*</span><input type="tel" id="phone" inputmode="tel" autocorrect="off" maxlength="30" autocomplete="tel"></label>
-      <label>Email <span class="req">*</span><input type="email" id="email" inputmode="email" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="100" autocomplete="email"></label>
+      <label>Email <span class="opt" id="emailRequirement">(required)</span><input type="email" id="email" inputmode="email" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="100" autocomplete="email"></label>
     </div>
     <label class="check" id="marketingChoice"><input type="checkbox" id="okToEmail"> Yes, email me receipts, news and offers</label>
     <div class="tax-box" id="taxBox">
