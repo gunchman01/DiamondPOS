@@ -568,3 +568,5 @@ function localToday(): string {
 }
 
 export function cancelWorkOrderKioskSessions(workOrderId:number,db:DB){for(const s of sessions.values()){if(s.store===db&&s.status==='waiting'&&s.repair?.workOrderId===workOrderId){finish(s,'cancelled');try{send(s.kioskId,{type:'idle'})}catch{/* Closed stream; the next kiosk request will also be rejected. */}}}}
+
+export function hasWorkOrderKioskSession(db:DB,id:number){return [...sessions.values()].some(s=>s.store===db&&s.status==='waiting'&&s.repair?.workOrderId===id)}

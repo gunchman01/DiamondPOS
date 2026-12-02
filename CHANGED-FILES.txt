@@ -1,5 +1,5 @@
-DiamondPOS v0.3.80
-Baseline 7366765fd63f1ff652ed191e24e3dc89dfd55b93
+DiamondPOS v0.3.81
+Baseline 1d4190f6e7586d03794b77269930bca1baecd8a1
 
 CHANGED-FILES.txt
 CHANGELOG.md
@@ -9,5 +9,15 @@ TESTING-NOTES.md
 docs/PROJECT_NOTES.md
 package-lock.json
 package.json
-src/main/server/kioskPage.ts
+src/main/server/kiosk.ts
+src/main/server/staffIntake.ts
+src/main/server/workorders.ts
+src/renderer/src/api.ts
 src/renderer/src/help/USER_MANUAL.md
+src/renderer/src/screens/NewWorkOrder.tsx
+src/renderer/src/screens/StaffRepairIntake.tsx
+src/renderer/src/screens/WorkOrderTicket.tsx
+src/renderer/src/styles.css
+src/shared/repairIntake.ts
+tests/regressions.ts
+tests/staff-intake.ts

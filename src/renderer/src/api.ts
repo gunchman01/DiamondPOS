@@ -189,6 +189,8 @@ export const api = {
   woAssignMechanic: (id:number,mechanicId:number|null,by:string) => request<WorkOrder>('POST',`/api/workorders/${id}/mechanic`,{mechanicId,by}),
   repairIntakeSettings:()=>request<import('../../shared/repairIntake').IntakeSettings>('GET','/api/repair-intake/settings'),
   saveRepairIntakeSettings:(b:import('../../shared/repairIntake').IntakeSettings)=>request<import('../../shared/repairIntake').IntakeSettings>('PUT','/api/repair-intake/settings',b),
+  staffIntake:(id:number)=>request<import('../../shared/repairIntake').StaffIntakeDraft>('GET',`/api/workorders/${id}/staff-intake`),
+  saveStaffIntake:(id:number,b:{revision:string;answers:Record<string,string>;requestId:string;by:string})=>request<import('../../shared/workorders').WorkOrder>('POST',`/api/workorders/${id}/staff-intake`,b),
   startRepairIntake:(id:number,tillName:string)=>request<KioskSession>('POST',`/api/workorders/${id}/intake-kiosk`,{tillName}),
   woCancel:(id:number,reason:string,by:string,stockConfirmed=false)=>request<WorkOrder>('POST',`/api/workorders/${id}/cancel`,{reason,by,stockConfirmed}),
   woSettings: () => request<WoSettings>('GET', '/api/workorders/settings'),

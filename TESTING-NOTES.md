@@ -1,2 +1,2 @@
-# v0.3.80
-Build checked for the kiosk label change. Email uses a visible opt span outside the verification rule hiding req asterisks; required email/mobile enforcement is unchanged. Physical kiosk verification pending.
+# v0.3.81 validation
+506 regression checks, typecheck and build passed. Staff intake tests use real SQLite/API requests to verify paired access, equipment-specific questions, required answers, conditional No/Yes changes, explicit correction with original snapshot retained, printable reported issue preserving staff notes, history attribution, idempotent retries, stale revision rejection, changed unit rejection, closed ticket rejection and active kiosk protection. Existing kiosk/contact regressions retained. Staff contact editing reuses CustomerEditor. Physical Windows intake/contact editing and worksheet printing remain to verify. No live data, customer messages, QuickBooks or printing actions performed.

@@ -1048,3 +1048,10 @@ One paired kiosk can serve the Store Server and four tills. An active signup, va
 
 
 v0.3.80: Email visibly says **(required)** on kiosk validation, as does Mobile. Update Store Server and reload the kiosk browser.
+
+
+## Staff assistance with intake (v0.3.81)
+
+Staff can enter or correct repair intake answers without a kiosk. At new check-in, select customer and unit, then Check in & enter answers at till; the checked-in ticket remains if you cancel the questionnaire. Fees can be collected later from that ticket. On an open work order choose Customer repair intake → Enter / edit answers at till. Conditional questions still apply; staff click Save answers explicitly. Corrections create a new snapshot and history entry, retain earlier answers, and replace the latest questionnaire block in the reported issue used for printing. Closed tickets cannot be changed. Cancel any active kiosk questionnaire first. Concurrent equipment/answer changes require reopening the form.
+
+Use **Edit customer information** at new repair check-in or on the work order to type contact details for the customer, then Save. You can also edit them through Customers as before. This does not require kiosk use. Tax exemption changes remain staff-controlled. Editing answers does not authorize repair charges, alter inventory or take payment. Update Store Server first, then tills. No website upload is needed.

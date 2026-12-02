@@ -1,2 +1,2 @@
-# v0.3.80
-Fix visible Email (required) label on kiosk validation. Update Store Server and reload kiosk. No migration or validation behavior change.
+# v0.3.81
+Staff can enter or correct repair intake answers without a kiosk. At new check-in, select customer and unit, then Check in & enter answers at till; the checked-in ticket remains if you cancel the questionnaire. Fees can be collected later from that ticket. On an open work order choose Customer repair intake → Enter / edit answers at till. Conditional questions still apply; staff click Save answers explicitly. Corrections create a new snapshot and history entry, retain earlier answers, and replace the latest questionnaire block in the reported issue used for printing. Closed tickets cannot be changed. Cancel any active kiosk questionnaire first. Concurrent equipment/answer changes require reopening the form. Update server first then tills. No migration, website upload or production data changes.

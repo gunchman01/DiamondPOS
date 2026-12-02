@@ -71,6 +71,11 @@ git tag vX.Y.Z-beta.1 && git push origin vX.Y.Z-beta.1   # beta (pre-release)
 
 ## Progress log
 
+### 2 December 2026 — v0.3.81 staff intake and contact editing
+
+Staff can enter or correct repair intake answers without a kiosk. At new check-in, select customer and unit, then Check in & enter answers at till; the checked-in ticket remains if you cancel the questionnaire. Fees can be collected later from that ticket. On an open work order choose Customer repair intake → Enter / edit answers at till. Conditional questions still apply; staff click Save answers explicitly. Corrections create a new snapshot and history entry, retain earlier answers, and replace the latest questionnaire block in the reported issue used for printing. Closed tickets cannot be changed. Cancel any active kiosk questionnaire first. Concurrent equipment/answer changes require reopening the form. Reuses CustomerEditor for contact edits from new/existing WO. Authenticated GET/POST staff-intake endpoints; SHA256 revision binds unit/category/question configuration/latest response. Request UUID makes identical retries idempotent. No migration (schema47/minclient70).
+
+
 ### 2 December 2026 — v0.3.80 email required label
 
 Email now uses an explicit visible (required) label, outside the verification CSS that hides signup asterisks. Required email/mobile validation unchanged. Update server and reload kiosk. No migration.
@@ -795,6 +800,8 @@ Store setup: **QuickBooks Enterprise Gold (latest)** on the same network; QuickB
 ---
 
 ## Next up (backlog, in rough priority order)
+
+- Verify81 staff questionnaire entry/correction, contact editing and compact printed Q/A on Windows; check conditional No/Yes and fees collected later.
 
 - Verify80 Email (required) and Mobile (required) on the physical kiosk after reload.
 

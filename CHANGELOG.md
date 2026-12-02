@@ -14,6 +14,11 @@ How to write a section (newest at the top):
 
 ---
 
+## v0.3.81 - 2 Dec 2026
+> Update Store Server first, then tills.
+- Enter or edit repair intake answers at the till, during check-in or on an open work order. The questionnaire follows the same conditional questions and prints with the reported issue. Earlier submissions stay in history.
+- Edit customer information directly from new repair check-in or the existing work order.
+
 ## v0.3.80 - 2 Dec 2026
 - Fixed: Email now visibly says (required) during kiosk customer validation. Its required marker was hidden with the other original signup markers; email validation was already enforced.
 - Update Store Server and reload the kiosk browser.

@@ -1,3 +1,4 @@
+import {staffIntakeDraft,saveStaffIntake} from './staffIntake'
 import {workOrderClosedAt} from './workOrderTiming'
 import { serviceText,textSettings,textSettingsView,saveTextSettings,sendServiceText,type ChannelResult } from './serviceNotifications'
 import {enrichWarranty} from './warranty'
@@ -508,6 +509,9 @@ export function registerWorkOrderRoutes(app: express.Express, db: DB, readSettin
       }
     }
   const by = (req: express.Request) => String((req.body as Record<string, unknown>)?.by ?? req.header('X-Till') ?? 'Staff')
+
+  app.get('/api/workorders/:id/staff-intake',wrap((req,res)=>res.json(staffIntakeDraft(db,Number(req.params.id)))))
+  app.post('/api/workorders/:id/staff-intake',wrap((req,res)=>{const id=Number(req.params.id);saveStaffIntake(db,id,req.body);res.json(need(id))}))
 
   // Static settings routes must precede /api/workorders/:id.
   app.get('/api/workorders/text-settings',wrap((_req,res)=>res.json(textSettingsView(db))))

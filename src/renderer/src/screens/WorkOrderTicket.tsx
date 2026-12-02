@@ -1,3 +1,5 @@
+import StaffRepairIntake from './StaffRepairIntake'
+import CustomerEditor from './CustomerEditor'
 import {mergeIntakeProblemDraft} from '../../../shared/repairIntake'
 import CancelWorkOrder from './CancelWorkOrder'
 import RepairKiosk from './RepairKiosk'
@@ -25,6 +27,7 @@ export default function WorkOrderTicket(props: {
   onPayAtTill: (id: number, mode: WoSaleMode) => void
 }) {
   const [cancelling,setCancelling]=useState(false)
+  const [staffIntakeOpen,setStaffIntakeOpen]=useState(false),[editingCustomer,setEditingCustomer]=useState(false)
   const [intakeOpen,setIntakeOpen]=useState(false)
   const [editingUnit,setEditingUnit]=useState(false),[unitBrands,setUnitBrands]=useState<string[]>([])
   useEffect(()=>{let live=true;api.mkOptions().then(o=>{if(live)setUnitBrands(o.manufacturers)}).catch(()=>{});return()=>{live=false}},[])
@@ -82,14 +85,14 @@ export default function WorkOrderTicket(props: {
 
   const notesDirty = !!wo && (notes.problem!==wo.problem||notes.diagnosis!==wo.diagnosis||notes.workDone!==wo.workDone||notes.internalNotes!==wo.internalNotes)
   useEffect(()=>{
-    if(!wo||busy||preview||notesDirty||picking||miscOpen||addingRelated||editingUnit||intakeOpen||cancelling)return
+    if(!wo||busy||preview||notesDirty||picking||miscOpen||addingRelated||editingUnit||intakeOpen||staffIntakeOpen||editingCustomer||cancelling)return
     let live=true
     const timer=setInterval(()=>{
       if(['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName??''))return
       api.wo(props.id).then(fresh=>{if(live)show(fresh)}).catch(e=>{if(live)setError(e.message)})
     },30000)
     return()=>{live=false;clearInterval(timer)}
-  },[props.id,busy,!!preview,notesDirty,picking,miscOpen,addingRelated,editingUnit,intakeOpen,cancelling,wo?.status])
+  },[props.id,busy,!!preview,notesDirty,picking,miscOpen,addingRelated,editingUnit,intakeOpen,staffIntakeOpen,editingCustomer,cancelling,wo?.status])
 
   if (!wo) return <div className="page">{error || 'Loading…'}</div>
 
@@ -179,11 +182,14 @@ export default function WorkOrderTicket(props: {
         </div>
       </div>
 
+      {editingCustomer&&<CustomerEditor customerId={wo.customerId} single onClose={()=>setEditingCustomer(false)} onSaved={()=>{api.wo(props.id).then(setWo).catch(e=>setError(e.message))}}/>}
+      {staffIntakeOpen&&<StaffRepairIntake id={wo.id} by={props.by} onClose={()=>setStaffIntakeOpen(false)} onSaved={fresh=>{setStaffIntakeOpen(false);show(fresh);setMsg('Repair intake answers saved')}}/>}
+      <button type="button" disabled={busy} onClick={()=>setEditingCustomer(true)}>Edit customer information</button>
       {editingUnit&&<UnitEditor key={wo.unit.id} unit={wo.unit} customerId={wo.customerId} brands={unitBrands} onCancel={()=>setEditingUnit(false)} onSaved={u=>{setEditingUnit(false);setWo(w=>w?{...w,unit:u}:w);setMsg('Unit updated on this work order and the customer equipment record');api.wo(props.id).then(setWo).catch(e=>setError('Unit saved, but ticket refresh failed: '+e.message))}}/>}
       {cancelling&&<CancelWorkOrder wo={wo} by={props.by} onClose={()=>setCancelling(false)} beforeCancel={async()=>{if(notesDirty)await api.woUpdate(wo.id,notes)}} onDone={w=>{setCancelling(false);show(w);setMsg('Work order cancelled. Paid estimate fees and recorded payments unchanged.')}}/>}
       {wo.cancellation&&<section className="msg error"><h3>Cancelled · {dateTime(wo.cancellation.at)}</h3><p>{wo.cancellation.reason}</p><p>By {wo.cancellation.by}. Reserved parts released; no repair balance due. Charges below are historical only. Paid estimate fees and recorded payments remain unchanged; no automatic refund. This ticket cannot be reopened.</p>{wo.cancellation.feeSaleId&&<p>Original estimate fee receipt #{wo.cancellation.feeSaleId} retained.</p>}</section>}
       {intakeOpen&&<RepairKiosk id={wo.id} tillName={props.by} onClose={()=>{setIntakeOpen(false);const old=wo.problem;api.wo(props.id).then(fresh=>{setWo(fresh);setNotes(n=>({...n,problem:mergeIntakeProblemDraft(n.problem,old,fresh.problem)}))}).catch(e=>setError(e.message))}}/>}
-      <section className="card form"><div className="row between"><h3>Customer repair intake</h3>{!closed&&<button type="button" disabled={busy} onClick={()=>setIntakeOpen(true)}>Send intake to kiosk</button>}</div><p className="muted small">Customer-reported answers for staff to review. These do not approve repair charges.</p>{!wo.intakes?.length&&<p>No customer questionnaire submitted yet.</p>}{wo.intakes?.map((response,index)=><details key={response.id} open={index===0}><summary>{dateTime(response.submittedAt)} · {response.category} · {response.unitLabel}</summary><dl>{response.questions.map(q=><div key={q.id}><dt><b>{q.label}</b></dt><dd className="pre-line">{response.answers[q.id]||'Not answered'}</dd></div>)}</dl></details>)}</section>
+      <section className="card form"><div className="row between"><h3>Customer repair intake</h3>{!closed&&<div className="row gap"><button type="button" disabled={busy} onClick={()=>void run(async()=>{if(notesDirty)show(await api.woUpdate(wo.id,notes));setStaffIntakeOpen(true)})}>Enter / edit answers at till</button><button type="button" disabled={busy} onClick={()=>setIntakeOpen(true)}>Send intake to kiosk</button></div>}</div><p className="muted small">Customer-reported answers for staff to review. These do not approve repair charges.</p>{!wo.intakes?.length&&<p>No customer questionnaire submitted yet.</p>}{wo.intakes?.map((response,index)=><details key={response.id} open={index===0}><summary>{dateTime(response.submittedAt)} · {response.category} · {response.unitLabel}</summary><dl>{response.questions.map(q=><div key={q.id}><dt><b>{q.label}</b></dt><dd className="pre-line">{response.answers[q.id]||'Not answered'}</dd></div>)}</dl></details>)}</section>
       <WarrantyPanel wo={wo} by={props.by} onSaved={show}/>
       <div className="card row gap"><label>Assigned mechanic <select disabled={busy||closed} value={wo.mechanicId??''} onChange={e=>{const id=e.target.value?Number(e.target.value):null;void run(async()=>{if(notesDirty)await api.woUpdate(wo.id,notes);return api.woAssignMechanic(wo.id,id,props.by)},'Mechanic assigned')}}>
         <option value="">Unassigned</option>

@@ -1,3 +1,5 @@
+import StaffRepairIntake from './StaffRepairIntake'
+import CustomerEditor from './CustomerEditor'
 import { useEffect, useState } from 'react'
 import { customerDisplayName, type Customer } from '../../../shared/types'
 import { unitLabel, type CustomerUnit, type WoSettings, type WorkOrder } from '../../../shared/workorders'
@@ -17,6 +19,8 @@ export default function NewWorkOrder(props: {
   onCreated: (wo: WorkOrder, collectFee: boolean) => void
   onCancel: () => void
 }) {
+  const [staffQuestions,setStaffQuestions]=useState(false)
+  const [editingCustomer,setEditingCustomer]=useState(false)
   const [intakeTicket,setIntakeTicket]=useState<WorkOrder|null>(null)
   const [kioskOpen,setKioskOpen]=useState(false)
   const [customer, setCustomer] = useState<Customer | null>(null)
@@ -54,7 +58,7 @@ export default function NewWorkOrder(props: {
   const feeCents = parseMoney(feeText)
   const validFee = Number.isSafeInteger(feeCents) && feeCents >= 0
 
-  async function create(collectNow: boolean,sendQuestions=false) {
+  async function create(collectNow: boolean,sendQuestions=false,atTill=false) {
     if (busy || !customer || !unit || !settings) return
     if (!validFee) {setError('Enter an estimate fee of $0.00 or more, or use No fee.');return}
     setBusy(true)
@@ -70,7 +74,7 @@ export default function NewWorkOrder(props: {
         by: props.by,
         feeCents
       })
-      if(sendQuestions){setIntakeTicket(created);return}
+      if(sendQuestions){setStaffQuestions(atTill);setIntakeTicket(created);return}
       props.onCreated(created, collectNow && created.feeCents > 0)
     } catch (e) {
       setError((e as Error).message)
@@ -78,6 +82,7 @@ export default function NewWorkOrder(props: {
     }
   }
 
+  if(intakeTicket&&staffQuestions)return <StaffRepairIntake id={intakeTicket.id} by={props.by} onSaved={w=>props.onCreated(w,false)} onClose={()=>props.onCreated(intakeTicket,false)}/>
   if(intakeTicket)return <RepairKiosk id={intakeTicket.id} tillName={props.by} onClose={()=>props.onCreated(intakeTicket,false)}/>
   if (picking)
     return (
@@ -97,12 +102,13 @@ export default function NewWorkOrder(props: {
 
   return (
     <div className="modal-backdrop">
-      <div className="modal new-wo" onKeyDown={(e) => e.key === 'Escape' && !addingUnit && !busy && props.onCancel()}>
+      <div className="modal new-wo" onKeyDown={(e) => e.key === 'Escape' && !addingUnit && !editingCustomer && !busy && props.onCancel()}>
         <h2>New work order</h2>
 
         <div className="wo-step">
           <span className="step-no">1</span>
           <div className="step-body">
+<button type="button" disabled={busy||!customer} onClick={()=>setEditingCustomer(true)}>Edit customer information</button>
             <b>{customer ? customerDisplayName(customer) : ''}</b>
             <span className="muted small"> {[customer?.phone || customer?.mobile, customer?.email].filter(Boolean).join(' · ')}</span>
           </div>
@@ -172,6 +178,7 @@ export default function NewWorkOrder(props: {
         {error && <div className="error-text">{error}</div>}
         <div className="row gap end">
           <button disabled={busy} onClick={props.onCancel}>Cancel</button>
+          <button disabled={!unit||!settings||!validFee||busy} onClick={()=>void create(false,true,true)}>Check in &amp; enter answers at till</button>
           <button disabled={!unit||!settings||!validFee||busy} onClick={()=>void create(false,true)}>Check in &amp; send questions to kiosk</button>
           {validFee && feeCents > 0 ? (
             <>
@@ -190,6 +197,7 @@ export default function NewWorkOrder(props: {
         </div>
       </div>
 
+      {editingCustomer&&customer&&<CustomerEditor customerId={customer.id} single onClose={()=>setEditingCustomer(false)} onSaved={c=>{setCustomer(c)}}/>}
       {addingUnit && customer && (
         <UnitEditor
           customerId={customer.id}

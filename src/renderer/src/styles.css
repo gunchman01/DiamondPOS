@@ -1113,3 +1113,5 @@ button.home-status-heading:hover { text-decoration: underline; background: trans
 .qb-sale .cust-box:not(.set){flex-wrap:wrap}.qb-sale .cust-box:not(.set) .sale-customer-search{flex:1 0 100%}.qb-sale .cust-box:not(.set)>button{white-space:nowrap}
 
 .unit-editor-backdrop{z-index:140}
+
+.modal.staff-repair-intake { width: min(680px, 94vw); max-height: 90vh; overflow-y: auto; }

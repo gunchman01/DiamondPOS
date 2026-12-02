@@ -31,3 +31,5 @@ export function intakeBranch(questions:IntakeQuestion[],answers:Record<string,st
  }
  return {questions:visible,finished}
 }
+
+export interface StaffIntakeDraft {revision:string;questions:IntakeQuestion[];answers:Record<string,string>;unitLabel:string;category:UnitCategory}
