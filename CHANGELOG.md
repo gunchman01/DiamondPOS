@@ -14,6 +14,9 @@ How to write a section (newest at the top):
 
 ---
 
+## v0.3.83 - 2 Dec 2026
+- Fixed: the sale scan toolbar, I want to menu and selected customer box no longer cover the customer editor. The missing-contact reminder keeps its editor and kiosk window in front of the sale or account window.
+
 ## v0.3.82 - 2 Dec 2026
 - Customer selection in sales, account payments and new work orders now reminds staff when mobile or email is missing. Enter the details, send the selected customer to the kiosk, or continue for now.
 

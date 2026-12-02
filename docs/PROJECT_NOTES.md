@@ -71,6 +71,11 @@ git tag vX.Y.Z-beta.1 && git push origin vX.Y.Z-beta.1   # beta (pre-release)
 
 ## Progress log
 
+### 2 December 2026 — v0.3.83 customer editor layering
+
+Screenshot showed sale toolbar (z25) over portaled CustomerEditor backdrop (z10). Set base modal backdrop to z100, below existing specialized overlays110–140, and keep all CustomerContactCheck modes inside one fixed z150 portal layer so transitions to editor/kiosk do not fall behind the sale or account window. No server or schema changes.
+
+
 ### 2 December 2026 — v0.3.82 contact reminder on customer selection
 
 When selecting a customer in Make a Sale, payment on account, or new repair check-in, missing mobile/email details trigger a reminder identifying the missing fields. Choose Enter details to edit the existing record, Send to kiosk for customer validation, or Continue for now if the information is unavailable. A complete record shows no prompt. Dismissing avoids repeated prompts during that selection; removing/selecting another customer resets it. Kiosk validation still requires both fields and respects the shared-kiosk busy guard. The reminder does not grant marketing permission. Shared CustomerContactCheck reuses CustomerEditor/KioskSignup and returns saved records to the active transaction. Whitespace counts as missing. No server/schema/financial changes.
@@ -805,6 +810,8 @@ Store setup: **QuickBooks Enterprise Gold (latest)** on the same network; QuickB
 ---
 
 ## Next up (backlog, in rough priority order)
+
+- Verify83 missing-contact → Enter details and Send to kiosk over both sale/account windows; toolbar must stay behind the backdrop.
 
 - Verify82 selection reminder on Windows for mobile missing/email missing/both, Enter details, kiosk busy/cancel/success and Continue for now.
 

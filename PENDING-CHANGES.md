@@ -1,2 +1,2 @@
-# v0.3.82
-When selecting a customer in Make a Sale, payment on account, or new repair check-in, missing mobile/email details trigger a reminder identifying the missing fields. Choose Enter details to edit the existing record, Send to kiosk for customer validation, or Continue for now if the information is unavailable. A complete record shows no prompt. Dismissing avoids repeated prompts during that selection; removing/selecting another customer resets it. Kiosk validation still requires both fields and respects the shared-kiosk busy guard. The reminder does not grant marketing permission. No live store data changed. See START-HERE.md for Git/release commands.
+# v0.3.83
+Fix sale controls showing over customer editor and retain a consistent layer across contact reminder/editor/kiosk transitions. No server or data changes.

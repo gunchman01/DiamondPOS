@@ -1,2 +1,2 @@
-# v0.3.82 validation
-506 existing regression checks, typecheck and build passed. New reminder reuses the tested CustomerEditor and KioskSignup flows. Code review covers missing/whitespace contact fields, one reminder per selected customer, complete-record suppression, return to prompt after editor/kiosk cancellation, updated contact propagation and keyboard event isolation from sale shortcuts. Physical Windows prompt/edit/kiosk/busy/cancel/continue interactions remain to verify; the new visual prompt was not exercised in a browser. No live data, messages, QuickBooks or printing actions performed.
+# v0.3.83
+Build checked. Reviewed layer order: sale toolbar25 and menus60 < base modal100 < specialized overlays110–140 < contact assistance150. Native confirmation dialogs retain top-layer behavior. Physical Windows verification of reminder → Enter details and kiosk transitions over sale/account dialogs remains. No live data changes.

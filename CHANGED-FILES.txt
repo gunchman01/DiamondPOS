@@ -1,5 +1,5 @@
-DiamondPOS v0.3.82
-Baseline f4a791566c3e372491d5d36b287cb7c0495f7976
+DiamondPOS v0.3.83
+Baseline 15cb887a24a1b06f7a2b373bec42bf0767f04a43
 
 CHANGED-FILES.txt
 CHANGELOG.md
@@ -11,5 +11,4 @@ package-lock.json
 package.json
 src/renderer/src/help/USER_MANUAL.md
 src/renderer/src/screens/CustomerContactCheck.tsx
-src/renderer/src/screens/NewWorkOrder.tsx
-src/renderer/src/screens/Sell.tsx
+src/renderer/src/styles.css
