@@ -556,7 +556,7 @@ export function registerWorkOrderRoutes(app: express.Express, db: DB, readSettin
     const wo=need(Number(req.params.id))
     if(estimateIsSending(wo.id)||notifying.has(wo.id))throw new WoError(409,'Wait for the work-order notification to finish before cancelling.')
     try{cancelWorkOrder(db,wo.id,req.body??{})}catch(e){throw new WoError(409,(e as Error).message)}
-    cancelWorkOrderKioskSessions(wo.id)
+    cancelWorkOrderKioskSessions(wo.id,db)
     res.json(need(wo.id))
   }))
 

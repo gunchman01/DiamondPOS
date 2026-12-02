@@ -14,6 +14,11 @@ How to write a section (newest at the top):
 
 ---
 
+## v0.3.79 - 2 Dec 2026
+> Update Store Server first, then tills, and reload the kiosk browser.
+- Share one kiosk across all stations without interrupting an active customer. Busy requests show the station and task; retry when available.
+- Customer validation now requires mobile phone and email. Missing details open for editing; exemption changes still require the cashier.
+
 ## v0.3.78 - 2 December 2026
 - Fixed: In Shop stops counting at the recorded pickup time, rather than continuing after a unit leaves. Later note edits do not change its duration.
 - Open and Ready for Pick Up tickets continue counting. Cancelled tickets stop at cancellation time. A dash means an older ticket has no reliable closing timestamp.

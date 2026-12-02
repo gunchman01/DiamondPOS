@@ -71,6 +71,11 @@ git tag vX.Y.Z-beta.1 && git push origin vX.Y.Z-beta.1   # beta (pre-release)
 
 ## Progress log
 
+### 2 December 2026 — v0.3.79 shared kiosk / required validation contact
+
+One paired kiosk can serve the Store Server and four tills. An active signup, validation or repair questionnaire stays with its initiating station; other requests show Kiosk busy with station/task and a manual retry. Completion, cancellation or the five-minute timeout releases it. No queue or forced takeover. Existing-customer validation requires a valid mobile phone number and email, including Accept details; incomplete contacts open for editing. Tax exemption remains read-only and contact collection does not grant marketing permission. New signup mobile stays optional. No migration (schema47/minclient70). Server guards concurrent starts and stale cancellation; session ownership is scoped to the DB. See TESTING-NOTES.md.
+
+
 ### v0.3.78 — 2 December 2026: freeze In Shop at pickup
 
 User reports In Shop is wrong after pickup. Renderer age() always used Date.now() with createdAt. Added optional closedAt to WO summary/detail, derived from latest status=closed history event by id, or explicit cancellation audit time for cancelled jobs. Current status must be closed; reopened jobs return null until next close. Normalize SQLite UTC/history ISO safely. Never updated_at: later notes/group changes must not move pickup time. No sale-date fallback because accounting overrides can be backdated; missing historical close events stay unknown. Renderer inShopAge uses now only for open tickets, closedAt only for closed jobs, guards invalid/negative intervals and shows Less than1day for short closed stays. Tooltip shows picked up/cancelled time or unknown. No mutation of old dates, schema47/minclient70 unchanged; update server first then tills for new optional API field.
@@ -785,6 +790,8 @@ Store setup: **QuickBooks Enterprise Gold (latest)** on the same network; QuickB
 ---
 
 ## Next up (backlog, in rough priority order)
+
+- Verify79 with Store Server and four tills sharing one kiosk; confirm busy/retry and missing mobile/email correction after kiosk reload.
 
 - Verify78 In Shop on actual picked-up rows after server/till update; note edits must not change duration. Historical rows without closure events show a dash.
 

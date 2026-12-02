@@ -21,7 +21,8 @@ export async function testRepairIntake(check:(n:string,f:()=>void)=>void,dir:str
  const base=`http://127.0.0.1:${(server.address() as any).port}`
  const call=async(url:string,body?:unknown,staff=true,method=body===undefined?'GET':'POST')=>{const r=await fetch(base+url,{method,headers:{'Content-Type':'application/json',...(staff?{'X-Api-Key':'intake-test'}:{})},body:body===undefined?undefined:JSON.stringify(body)});return {status:r.status,data:await r.json()}}
  const abort=new AbortController(),stream=await fetch(base+'/kiosk/api/events?review=2&intake=1&token=repair-token',{signal:abort.signal}),reader=stream.body!.getReader();await reader.read()
- const start=async(w=id)=>{const r=await call(`/api/workorders/${w}/intake-kiosk`,{tillName:'Repair till'});assert.equal(r.status,201);assert.equal(r.data.repairWorkOrderId,w);return r.data.id as string}
+ let priorSession='';
+ const start=async(w=id)=>{if(priorSession)await call(`/api/kiosk-sessions/${priorSession}/cancel`,{},true);const r=await call(`/api/workorders/${w}/intake-kiosk`,{tillName:'Repair till'});assert.equal(r.status,201);assert.equal(r.data.repairWorkOrderId,w);priorSession=r.data.id;return r.data.id as string}
  const form=(session:string,token='repair-token')=>call(`/kiosk/api/session?token=${token}&sessionId=${session}`,undefined,false)
  const submit=(session:string,answers:unknown,token='repair-token')=>call('/kiosk/api/repair-submit',{token,sessionId:session,answers},false)
  try{
@@ -56,7 +57,7 @@ export async function testRepairIntake(check:(n:string,f:()=>void)=>void,dir:str
   check('staff sees submitted status while customer cannot retrieve completed answers',()=>{assert.equal(submittedStatus.data.status,'submitted');assert.equal(after.status,409)})
   const replaced=await start(),replacement=await start(),stale=await submit(replaced,answers)
   await call(`/api/kiosk-sessions/${replacement}/cancel`,{});const cancelled=await submit(replacement,answers)
-  check('replaced or cancelled sessions cannot append answers to a ticket',()=>{assert.equal(stale.status,409);assert.equal(cancelled.status,409);assert.equal(workOrderIntakes(db,id).length,1)})
+  check('explicitly cancelled sessions cannot append answers to a ticket',()=>{assert.equal(stale.status,409);assert.equal(cancelled.status,409);assert.equal(workOrderIntakes(db,id).length,1)})
   const staleUnit=await start();db.prepare("UPDATE customer_units SET category='handheld' WHERE id=?").run(unit);const changedUnit=await submit(staleUnit,answers)
   check('changing the equipment category while customer answers rejects a stale questionnaire',()=>assert.equal(changedUnit.status,409))
   const hand=await start(),handForm=await form(hand)
@@ -65,6 +66,7 @@ export async function testRepairIntake(check:(n:string,f:()=>void)=>void,dir:str
   check('closed jobs cannot start another intake and saved responses remain after settings change',()=>{assert.equal(close.status,409);assert.equal(workOrderIntakes(db,id)[0].questions[0].label,'Does it start?')})
   const branchSettings=intakeSettings(db);branchSettings.handheld=[{id:'run',label:'Does it run?',type:'yesno',required:true,choices:[],endOn:['No']},{id:'follow',label:'Describe the running problem',type:'text',required:true,choices:[],showWhen:{questionId:'run',answer:'Yes'}}]
   saveIntakeSettings(db,branchSettings)
+  await call(`/api/kiosk-sessions/${priorSession}/cancel`,{},true)
   const legacyBranch=await call(`/api/workorders/${id}/intake-kiosk`,{tillName:'Repair till'})
   check('conditional questionnaires require an updated kiosk page instead of silently showing every question',()=>{assert.equal(legacyBranch.status,409);assert.match(legacyBranch.data.error,/Reload/)})
   abort.abort();await reader.cancel().catch(()=>{});await new Promise<void>(r=>setTimeout(r,20))

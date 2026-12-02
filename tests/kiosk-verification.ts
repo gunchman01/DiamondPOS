@@ -15,7 +15,8 @@ export async function testKioskVerification(check:(n:string,f:()=>void)=>void,di
  db.prepare("INSERT INTO kiosks(name,till_name,token) VALUES ('Other kiosk','Other till','other-token')").run()
  const id=Number(db.prepare("INSERT INTO customers(first_name,last_name,company,phone,mobile,email,street,street2,city,region,postcode,notes,past_due_cents,on_account_enabled,ok_to_email,tax_exempt_id) VALUES ('Before','Customer','Company','9185551111','9185552222','before@example.com','Street','Suite 1','Claremore','OK','74019','Private staff note',12345,1,1,'PRIVATE-TAX')").run().lastInsertRowid)
  const abort=new AbortController(),stream=await fetch(base+'/kiosk/api/events?review=2&token=review-token',{signal:abort.signal}),reader=stream.body!.getReader();await reader.read()
- const start=async(customerId=id)=>{const r=await call('/api/kiosk-sessions/verify',{tillName:'Review till',customerId},true);assert.equal(r.status,201);assert.equal(r.data.verificationCustomerId,customerId);return r.data.id as string}
+ let priorSession='';
+ const start=async(customerId=id)=>{if(priorSession)await call(`/api/kiosk-sessions/${priorSession}/cancel`,{},true);const r=await call('/api/kiosk-sessions/verify',{tillName:'Review till',customerId},true);assert.equal(r.status,201);assert.equal(r.data.verificationCustomerId,customerId);priorSession=r.data.id;return r.data.id as string}
  const form=(sessionId:string,token='review-token')=>call(`/kiosk/api/session?token=${token}&sessionId=${sessionId}`)
  try{
   check('kiosk inline JavaScript parses and contains explicit accept/update controls',()=>{new vm.Script(kioskPageHtml.match(/<script>([\s\S]*?)<\/script>/)![1]);assert.ok(kioskPageHtml.includes('Accept details'));assert.ok(kioskPageHtml.includes('Save updated details'))})
@@ -37,6 +38,15 @@ export async function testKioskVerification(check:(n:string,f:()=>void)=>void,di
   const accepted=await call('/kiosk/api/submit',{token:'review-token',sessionId:session,confirm:true,customerId:999,firstName:'FORGED',pastDueCents:0,okToEmail:false})
   const completed=await call(`/api/kiosk-sessions/${session}`,undefined,true),repeat=await call('/kiosk/api/submit',{token:'review-token',sessionId:session,confirm:true}),afterForm=await form(session)
   check('accept keeps the same customer/contact and all staff fields, records verification and finishes the session once',()=>{assert.equal(accepted.status,200);assert.equal(completed.data.customer.id,id);assert.equal(completed.data.matchedExisting,true);assert.equal(repeat.status,409);assert.equal(afterForm.status,409);assert.equal(count(),beforeCount);const c=getCustomer(db,id)!;assert.equal(c.firstName,'Before');assert.equal(c.pastDueCents,12345);assert.equal(c.okToEmail,true);assert.equal(c.taxExemptId,'PRIVATE-TAX');assert.ok(c.notes?.includes('confirmed contact details'));assert.ok(c.notes?.includes('Private staff note'))})
+  const shared=await Promise.all(['Store Server','Till 1','Till 2','Till 3','Till 4'].map(tillName=>call('/api/kiosk-sessions',{tillName,kioskId:kiosk},true)))
+  const winner=shared.find(r=>r.status===201)!
+  check('five stations share a kiosk without replacing the active form',()=>{assert.equal(shared.filter(r=>r.status===201).length,1);assert.equal(shared.filter(r=>r.status===409&&r.data.code==='KIOSK_BUSY').length,4)})
+  const blockedVerify=await call('/api/kiosk-sessions/verify',{tillName:'Review till',customerId:id},true)
+  await call('/kiosk/api/cancel',{token:'review-token',sessionId:session})
+  const stillWaiting=await call(`/api/kiosk-sessions/${winner.data.id}`,undefined,true)
+  const busyInfo=await call('/api/kiosks',undefined,true)
+  check('busy validation and stale cancellation leave the current signup intact',()=>{assert.equal(blockedVerify.data.code,'KIOSK_BUSY');assert.equal(stillWaiting.data.status,'waiting');assert.ok(JSON.stringify(busyInfo.data).includes('New customer'))})
+  await call(`/api/kiosk-sessions/${winner.data.id}/cancel`,{},true)
   const next=await start(),contact=(await form(next)).data.contact
   const updated=await call('/kiosk/api/submit',{token:'review-token',sessionId:next,...contact,firstName:'After',mobile:'9185553333',street:'New Street',email:'after@example.com',pastDueCents:0,accountEnabled:false,taxExemptId:'FORGED',notes:'FORGED',okToEmail:true})
   check('customer edits update the exact existing record; changing email does not grant marketing consent',()=>{assert.equal(updated.status,200);const c=getCustomer(db,id)!;assert.equal(c.firstName,'After');assert.equal(c.mobile,'9185553333');assert.equal(c.street,'New Street');assert.equal(c.street2,'Suite 1');assert.equal(c.pastDueCents,12345);assert.equal(c.accountEnabled,true);assert.equal(c.taxExemptId,'PRIVATE-TAX');assert.equal(c.okToEmail,false);assert.ok(c.notes?.includes('Private staff note'));assert.ok(!c.notes?.includes('FORGED'));assert.equal(count(),beforeCount)})
@@ -48,7 +58,7 @@ export async function testKioskVerification(check:(n:string,f:()=>void)=>void,di
   const replacement=await start(),oldAccess=await form(stale)
   await call(`/api/kiosk-sessions/${replacement}/cancel`,{},true)
   const cancelled=await call('/kiosk/api/submit',{token:'review-token',sessionId:replacement,confirm:true})
-  check('replaced and cancelled sessions cannot expose or update customer details',()=>{assert.equal(oldAccess.status,409);assert.equal(cancelled.status,409)})
+  check('explicitly cancelled sessions cannot expose or update customer details',()=>{assert.equal(oldAccess.status,409);assert.equal(cancelled.status,409)})
   db.prepare("UPDATE customers SET tax_exempt=1,tax_exempt_id='STAFF-TAX',tax_exempt_expires='2099-01-01' WHERE id=?").run(id)
   const taxSession=await start(),taxForm=(await form(taxSession)).data
   const forgedTax=await call('/kiosk/api/submit',{token:'review-token',sessionId:taxSession,...taxForm.contact,taxExempt:false,taxExemptId:'FORGED',taxExemptExpires:'2000-01-01',taxExemptCardCopied:true})
@@ -61,7 +71,12 @@ export async function testKioskVerification(check:(n:string,f:()=>void)=>void,di
   check('contact validation failures preserve the customer and allow correction in the current session',()=>{assert.equal(badEmail.status,400);assert.equal(getCustomer(db,id)?.email,'after@example.com')})
   const legacy=Number(db.prepare("INSERT INTO customers(company) VALUES ('Company Only')").run().lastInsertRowid),legacySession=await start(legacy)
   const legacyAccepted=await call('/kiosk/api/submit',{token:'review-token',sessionId:legacySession,confirm:true})
-  check('an existing customer can accept incomplete contact details without being forced through new-signup requirements',()=>{assert.equal(legacyAccepted.status,200);assert.equal(getCustomer(db,legacy)?.company,'Company Only')})
+  check('validation rejects acceptance without mobile and email and preserves the existing customer',()=>{assert.equal(legacyAccepted.status,400);assert.equal(getCustomer(db,legacy)?.company,'Company Only');assert.equal(getCustomer(db,legacy)?.mobile,null)})
+  const legacyContact=(await form(legacySession)).data.contact
+  const invalidMobile=await call('/kiosk/api/submit',{token:'review-token',sessionId:legacySession,...legacyContact,mobile:'bad',email:'valid@example.com'})
+  check('validation rejects invalid mobile numbers without partial changes',()=>{assert.equal(invalidMobile.status,400);assert.equal(getCustomer(db,legacy)?.email,null)})
+  const repaired=await call('/kiosk/api/submit',{token:'review-token',sessionId:legacySession,...legacyContact,mobile:'9185551234',email:'valid@example.com'})
+  check('customer can supply required mobile and email without granting marketing permission',()=>{assert.equal(repaired.status,200);assert.equal(getCustomer(db,legacy)?.mobile,'9185551234');assert.equal(getCustomer(db,legacy)?.okToEmail,false)})
   const normal=await call('/api/kiosk-sessions',{tillName:'Review till'},true),normalForm=await form(normal.data.id)
   const missing=await call('/kiosk/api/submit',{token:'review-token',sessionId:normal.data.id})
   check('new-customer sessions remain blank signup forms with required validation',()=>{assert.deepEqual(normalForm.data,{mode:'signup'});assert.equal(missing.status,400)})
@@ -91,7 +106,11 @@ async function testKioskScript(check:(n:string,f:()=>void)=>void){
  check('accept action submits explicit confirmation and clears contact values afterwards',()=>{assert.equal(posts.at(-1).body.confirm,true);assert.equal(posts.at(-1).body.sessionId,'accept-session');assert.equal(node('firstName').value,'');assert.equal(node('verificationTaxId').textContent,'')})
  events.onmessage({data:JSON.stringify({type:'form',sessionId:'edit-session'})});await flush();node('editBtn').listeners.click();node('street').value='Changed Street';node('signup').listeners.submit({preventDefault(){}});await flush()
  check('edit action sends all contact fields with state/ZIP aliases and clears after success',()=>{assert.equal(node('firstName').readOnly,false);assert.equal(posts.at(-1).body.street,'Changed Street');assert.equal(posts.at(-1).body.street2,'Suite 2');assert.equal(posts.at(-1).body.region,'OK');assert.equal(posts.at(-1).body.postcode,'74019');assert.equal(node('street').value,'')})
- events.onmessage({data:JSON.stringify({type:'form',sessionId:'timeout-session'})});await flush();const deadline=[...timers.values()].find(t=>t.ms===300000)!;assert.ok(deadline);deadline.fn();await flush()
+ contact.mobile='';contact.email='';events.onmessage({data:JSON.stringify({type:'form',sessionId:'missing-contact'})});await flush()
+ check('missing mobile/email opens editing and requires both before validation',()=>{assert.equal(node('mobile').required,true);assert.equal(node('email').required,true);assert.equal(node('confirmBtn').hidden,true);assert.equal(node('submitBtn').hidden,false);assert.equal(node('mobile').readOnly,false)})
+ const beforeMissing=posts.length;node('signup').listeners.submit({preventDefault(){}});await flush()
+ check('blank validation contact is blocked before any request',()=>assert.equal(posts.length,beforeMissing))
+ contact.mobile='9185552222';contact.email='test@example.com';events.onmessage({data:JSON.stringify({type:'form',sessionId:'timeout-session'})});await flush();const deadline=[...timers.values()].find(t=>t.ms===300000)!;assert.ok(deadline);deadline.fn();await flush()
  check('local kiosk timeout clears private contact details even without receiving a server event',()=>{assert.equal(node('firstName').value,'');assert.equal(node('form').hidden,true);assert.equal(posts.at(-1).url,'/kiosk/api/cancel')})
 }
 

@@ -231,7 +231,7 @@ export default function KioskSettings(props: {
                   />
                 </td>
                 <td>
-                  <span className={k.online ? 'dot ok' : 'dot bad'} /> {k.online ? 'Online' : 'Offline'}
+                  <span className={k.online ? 'dot ok' : 'dot bad'} /> {k.online ? 'Online' : 'Offline'}{k.busy && <div>Busy · {k.busy.tillName || 'Another till'} · {k.busy.task}</div>}
                 </td>
                 <td className="r">
                   <button

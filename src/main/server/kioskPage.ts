@@ -1,3 +1,4 @@
+import {validationContactProblem} from '../../shared/kioskContact'
 import {intakeBranch} from '../../shared/repairIntake'
 /**
  * The customer kiosk web page (served at /kiosk). One self-contained HTML page
@@ -106,7 +107,7 @@ export const kioskPageHtml = /* html */ `<!doctype html>
     <label>Business name <span class="opt">(optional)</span><input type="text" id="company" autocapitalize="words" autocorrect="off" spellcheck="false" maxlength="100" autocomplete="organization"></label>
     <label>Street address <span class="req">*</span><input type="text" id="street" autocapitalize="words" autocorrect="off" spellcheck="false" maxlength="120" autocomplete="street-address"></label>
     <label>Address line 2 <span class="opt">(optional)</span><input type="text" id="street2" maxlength="120"></label>
-    <label>Mobile <span class="opt">(optional)</span><input type="tel" id="mobile" maxlength="30"></label>
+    <label>Mobile <span class="opt" id="mobileRequirement">(optional)</span><input type="tel" id="mobile" maxlength="30"></label>
     <div class="grid3">
       <label>City <span class="req">*</span><input type="text" id="city" autocapitalize="words" autocorrect="off" spellcheck="false" maxlength="60" autocomplete="address-level2"></label>
       <label>State <span class="req">*</span><input type="text" id="state" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="40" autocomplete="address-level1"></label>
@@ -275,6 +276,8 @@ export const kioskPageHtml = /* html */ `<!doctype html>
   }
 
   // ---------- Sign-up form ----------
+  var validationContactProblem = ${validationContactProblem.toString()};
+  function editContact(){FIELDS.forEach(function(f){$(f).readOnly=false;});$('editBtn').hidden=true;$('confirmBtn').hidden=true;$('submitBtn').hidden=false;$('submitBtn').textContent='Save updated details';}
   var verification = false;
   function openForm(id) {
     if (sessionId === id && (!$('form').hidden||!$('repair').hidden)) return;
@@ -293,7 +296,7 @@ export const kioskPageHtml = /* html */ `<!doctype html>
     api('GET','/kiosk/api/session?token='+encodeURIComponent(token)+'&sessionId='+encodeURIComponent(id)).then(function(j){
       if(sessionId!==id)return;
       if(j.mode==='repair'){openRepair(j.repair);return;}
-      verification=j.mode==='verify';
+      verification=j.mode==='verify';$('mobile').required=verification;$('email').required=true;$('mobileRequirement').textContent=verification?'(required)':'(optional)';
       $('signup').className=verification?'card verification':'card';
       $('formTitle').textContent=verification?'Please verify your details':'Welcome! Tell us about you';
       $('formSub').textContent=verification?'Check your information below. Accept it as shown or choose Update details.':'Your details will be added to your purchase.';
@@ -305,6 +308,7 @@ export const kioskPageHtml = /* html */ `<!doctype html>
       $('verificationTaxExpiry').textContent=tax&&tax.taxExempt?'Expiration: '+(tax.taxExemptExpires||'Not on file')+(tax.taxExemptExpires&&tax.taxExemptExpires<todayIso()?' — EXPIRED; please see the cashier':''):'';
       $('confirmBtn').hidden=!verification;$('editBtn').hidden=!verification;$('submitBtn').hidden=verification;
       FIELDS.forEach(function(f){$(f).readOnly=verification;if(verification && j.contact){var key=f==='state'?'region':f==='zip'?'postcode':f;$(f).value=j.contact[key] || '';}});
+      if(verification){var problem=validationContactProblem(j.contact||{});if(problem){editContact();$('formSub').textContent=problem;}}
       show('form');
     }).catch(function(){if(sessionId===id){sessionId=null;show('idle');}});
 
@@ -353,7 +357,7 @@ export const kioskPageHtml = /* html */ `<!doctype html>
     var data = { token: token, sessionId: sessionId, okToEmail: $('okToEmail').checked, taxExempt: $('taxExempt').checked };
     FIELDS.forEach(function (f) { data[f] = $(f).value.trim(); $(f).style.borderColor = ''; });
     data.region=data.state;data.postcode=data.zip;
-    var missing = (verification ? [] : REQUIRED).filter(function (r) { return !data[r[0]]; });
+    var missing = (verification ? [['mobile','mobile phone number'],['email','email address']] : REQUIRED).filter(function (r) { return !data[r[0]]; });
     if (data.taxExempt && !data.taxExemptId) missing.push(['taxExemptId', 'Farm Tax ID']);
     if (data.taxExempt && !data.taxExemptExpires) missing.push(['taxExemptExpires', 'expiration date']);
     var fail = function (ids, msg) {
@@ -362,6 +366,7 @@ export const kioskPageHtml = /* html */ `<!doctype html>
     };
     if (missing.length) return fail(missing.map(function (m) { return m[0]; }),
       'Please fill in: ' + missing.map(function (m) { return m[1]; }).join(', ') + '.');
+    if(verification){var problem=validationContactProblem(data);if(problem)return fail(['mobile','email'],problem);}
     if (data.phone && data.phone.replace(/\\D/g, '').length < 7) return fail(['phone'], 'Please check your phone number.');
     if (data.email && !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(data.email)) return fail(['email'], 'Please check your email address.');
     if (data.taxExempt && data.taxExemptExpires < todayIso())
@@ -379,9 +384,9 @@ export const kioskPageHtml = /* html */ `<!doctype html>
     });
   });
 
-  $('editBtn').addEventListener('click',function(){FIELDS.forEach(function(f){$(f).readOnly=false;});$('editBtn').hidden=true;$('confirmBtn').hidden=true;$('submitBtn').hidden=false;$('submitBtn').textContent='Save updated details';});
+  $('editBtn').addEventListener('click',editContact);
   $('confirmBtn').addEventListener('click',function(){
-    if(busy||!sessionId)return;var confirmingId=sessionId;busy=true;$('confirmBtn').disabled=true;
+    if(busy||!sessionId)return;var problem=validationContactProblem({mobile:$('mobile').value,email:$('email').value});if(problem){editContact();$('error').textContent=problem;return;}var confirmingId=sessionId;busy=true;$('confirmBtn').disabled=true;
     api('POST','/kiosk/api/submit',{token:token,sessionId:confirmingId,confirm:true}).then(function(j){if(sessionId===confirmingId)showThanks(j.firstName,false);}).catch(function(e){if(sessionId===confirmingId){busy=false;$('confirmBtn').disabled=false;$('error').textContent=e.message;}});
   });
 

@@ -1,2 +1,2 @@
-# v0.3.78
-Freeze In Shop elapsed time at pickup/cancellation event. No DB migration or financial changes. See START-HERE.md for server-first update and Git/release commands. No release/deployment or live store changes performed.
+# v0.3.79
+One paired kiosk can serve the Store Server and four tills. An active signup, validation or repair questionnaire stays with its initiating station; other requests show Kiosk busy with station/task and a manual retry. Completion, cancellation or the five-minute timeout releases it. No queue or forced takeover. Existing-customer validation requires a valid mobile phone number and email, including Accept details; incomplete contacts open for editing. Tax exemption remains read-only and contact collection does not grant marketing permission. New signup mobile stays optional. No release/deployment or live store changes performed. See START-HERE.md for Git/release commands.

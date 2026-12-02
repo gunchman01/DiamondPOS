@@ -87,8 +87,9 @@ async function request<T>(method: string, path: string, body?: unknown, base = b
   try { data = await res.json() }
   catch { throw new Error('The store server reply was incomplete. Check / retry the original checkout to confirm its receipt.') }
   if (!res.ok) {
-    const error = new Error((data as { error?: string }).error ?? `Server error ${res.status}`) as Error & { definite?: boolean;status?:number }
+    const error = new Error((data as { error?: string }).error ?? `Server error ${res.status}`) as Error & { definite?: boolean;status?:number;code?:string }
     error.status=res.status
+    if(typeof (data as {code?:unknown}).code==='string')error.code=(data as {code:string}).code
     error.definite = res.status >= 400 && res.status < 500
     throw error
   }

@@ -14,6 +14,7 @@ export default function KioskSignup(props: {
 }) {
   const [session, setSession] = useState<KioskSession | null>(null)
   const [error, setError] = useState('')
+  const [isBusy,setIsBusy]=useState(false)
   const [attempt, setAttempt] = useState(0)
   const sessionRef = useRef<KioskSession | null>(null)
 
@@ -21,7 +22,7 @@ export default function KioskSignup(props: {
   useEffect(() => {
     let stopped = false
     let timer: ReturnType<typeof setTimeout> | undefined
-    setError('')
+    setError('');setIsBusy(false)
     setSession(null)
     api
       .startKioskSession(props.tillName,props.customerId)
@@ -51,7 +52,7 @@ export default function KioskSignup(props: {
         }
         poll()
       })
-      .catch((e) => !stopped && setError((e as Error).message))
+      .catch((e) => {if(!stopped){setError((e as Error).message);setIsBusy(e.code==='KIOSK_BUSY')}})
     return () => {
       stopped = true
       clearTimeout(timer)
@@ -90,10 +91,10 @@ export default function KioskSignup(props: {
   return (
     <div className="modal-backdrop">
       <div className="modal kiosk-wait" onKeyDown={(e) => {if(e.key==='Escape'){e.stopPropagation();close()}}}>
-        <h2>{props.customerId ? 'Validate customer information' : 'Customer kiosk'}</h2>
+        <h2>{isBusy ? 'Kiosk busy' : props.customerId ? 'Validate customer information' : 'Customer kiosk'}</h2>
         {error ? (
           <>
-            <div className="kiosk-state bad">
+            <div className={isBusy ? "kiosk-state" : "kiosk-state bad"}>
               <div className="ks-icon">!</div>
               <div>{error}</div>
             </div>
@@ -167,7 +168,7 @@ export default function KioskSignup(props: {
           </div>
         ) : (
           <>
-            <div className="kiosk-state bad">
+            <div className={isBusy ? "kiosk-state" : "kiosk-state bad"}>
               <div className="ks-icon">✕</div>
               <div>
                 {status === 'cancelled' ? 'The sign-up was cancelled.' : 'The kiosk timed out with no answer.'}

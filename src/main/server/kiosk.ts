@@ -17,6 +17,7 @@
  * but can only show the logo and submit a form for an open session. They never
  * return customer data except a limited, staff-initiated contact verification form, scoped to the assigned active kiosk session. Till endpoints live under /api and need the pairing code.
  */
+import {validationContactProblem} from '../../shared/kioskContact'
 import {intakeBranch} from '../../shared/repairIntake'
 import {intakeSettings,saveIntakeSettings,intakeAnswers,withLatestIntakeIssue} from './repairIntake'
 import type {IntakeQuestion} from '../../shared/repairIntake'
@@ -35,7 +36,7 @@ function contactDetails(c: Customer) {
 }
 function taxDetails(c:Customer){return {taxExempt:c.taxExempt,taxExemptId:c.taxExempt?c.taxExemptId:null,taxExemptExpires:c.taxExempt?c.taxExemptExpires:null}}
 type RepairSession={workOrderId:number;customerId:number;unitId:number;category:import('../../shared/workorders').UnitCategory;number:string;unitLabel:string;questions:IntakeQuestion[]}
-type LiveSession = KioskSession & { repair?:RepairSession; created:number; timer:ReturnType<typeof setTimeout>; targetId?:number; originalContact?:ReturnType<typeof contactDetails>; originalTax?:ReturnType<typeof taxDetails> }
+type LiveSession = KioskSession & { store:DB; repair?:RepairSession; created:number; timer:ReturnType<typeof setTimeout>; targetId?:number; originalContact?:ReturnType<typeof contactDetails>; originalTax?:ReturnType<typeof taxDetails> }
 
 const SESSION_TIMEOUT_MS = 5 * 60 * 1000 // form returns to the logo after 5 minutes
 const PAIR_CODE_TTL_MS = 10 * 60 * 1000
@@ -50,7 +51,7 @@ interface KioskRow {
 }
 
 class HttpErr extends Error {
-  constructor(public status: number, message: string) {
+  constructor(public status: number, message: string,public code?:string) {
     super(message)
   }
 }
@@ -64,8 +65,8 @@ function send(kioskId: number, event: Record<string, unknown>) {
   for (const res of streams.get(kioskId) ?? []) res.write(`data: ${JSON.stringify(event)}\n\n`)
 }
 
-function openSessionFor(kioskId: number) {
-  return [...sessions.values()].find((s) => s.kioskId === kioskId && s.status === 'waiting')
+function openSessionFor(kioskId: number,store:DB) {
+  return [...sessions.values()].find((s) => s.store===store && s.kioskId === kioskId && s.status === 'waiting')
 }
 
 function publicSession(s: KioskSession & {targetId?:number;repair?:RepairSession}): KioskSession {
@@ -93,6 +94,7 @@ export function registerKioskRoutes(app: express.Express, db: DB, readSettings: 
     name: k.name,
     tillName: k.till_name,
     online: (streams.get(k.id)?.size ?? 0) > 0,
+    busy:(()=>{const s=openSessionFor(k.id,db);return s?{tillName:s.tillName,task:s.repair?'Repair questions':s.targetId?'Customer validation':'New customer',expiresAt:new Date(s.created+SESSION_TIMEOUT_MS).toISOString()}:null})(),
     pairedAt: k.paired_at.replace(' ', 'T') + 'Z'
   })
   const wrap =
@@ -100,7 +102,7 @@ export function registerKioskRoutes(app: express.Express, db: DB, readSettings: 
       try {
         fn(req, res)
       } catch (e) {
-        if (e instanceof HttpErr) res.status(e.status).json({ error: e.message })
+        if (e instanceof HttpErr) res.status(e.status).json({ error: e.message,...(e.code?{code:e.code}:{}) })
         else if (e instanceof ValidationError) res.status(400).json({ error: e.message })
         else throw e
       }
@@ -166,7 +168,7 @@ export function registerKioskRoutes(app: express.Express, db: DB, readSettings: 
       })
       if (!streams.has(k.id)) streams.set(k.id, new Set())
       streams.get(k.id)!.add(res)
-      const open = openSessionFor(k.id)
+      const open = openSessionFor(k.id,db)
       res.write(`data: ${JSON.stringify(open && (!open.targetId || res.locals.kioskReviewVersion===2) && (!open.repair||res.locals.kioskIntakeVersion>=(open.repair.questions.some(q=>q.showWhen||q.endOn?.length)?2:1)) ? { type: 'form', sessionId: open.id } : { type: 'idle' })}\n\n`)
       const ping = setInterval(() => res.write(': ping\n\n'), 20_000) // keeps Wi-Fi / proxies from closing it
       // Note: listen on the RESPONSE. req 'close' fires as soon as the request has been read.
@@ -181,7 +183,7 @@ export function registerKioskRoutes(app: express.Express, db: DB, readSettings: 
   app.get('/kiosk/api/session', wrap((req,res)=>{
     res.setHeader('Cache-Control','no-store')
     const k=kioskByToken(req.query.token),s=sessions.get(String(req.query.sessionId || ''))
-    if(!s || s.kioskId!==k.id || s.status!=='waiting') throw new HttpErr(409,'This request has finished. Ask staff to send it again.')
+    if(!s || s.store!==db || s.kioskId!==k.id || s.status!=='waiting') throw new HttpErr(409,'This request has finished. Ask staff to send it again.')
     if(s.repair)return res.json({mode:'repair',repair:{number:s.repair.number,unitLabel:s.repair.unitLabel,questions:s.repair.questions}})
     res.json(s.targetId ? {mode:'verify',contact:s.originalContact,taxExemption:s.originalTax} : {mode:'signup'})
   }))
@@ -193,7 +195,7 @@ export function registerKioskRoutes(app: express.Express, db: DB, readSettings: 
       const b = (req.body ?? {}) as Record<string, unknown>
       const k = kioskByToken(b.token)
       const s = sessions.get(String(b.sessionId ?? ''))
-      if (!s || s.kioskId !== k.id || s.status !== 'waiting')
+      if (!s || s.store!==db || s.kioskId !== k.id || s.status !== 'waiting')
         throw new HttpErr(409, 'This sign-up has finished. Please ask the staff member to send it again.')
 
       if(s.repair)throw new HttpErr(400,'Use the repair questionnaire to submit answers')
@@ -210,6 +212,8 @@ export function registerKioskRoutes(app: express.Express, db: DB, readSettings: 
               changes[key]=String(b[key]).trim()
             }
           }
+          const contactProblem=validationContactProblem(b.confirm===true?current:changes)
+          if(contactProblem)throw new ValidationError(contactProblem)
           if(b.confirm!==true && String(changes.email || '').trim().toLowerCase()!==String(current.email || '').trim().toLowerCase())changes.okToEmail=false
           // Marketing, tax exemptions, account balances and all other staff-only fields are never accepted here.
           changes.notes=`${new Date().toLocaleString()} - Customer ${b.confirm===true?'confirmed':'updated'} contact details and reviewed tax exemption at kiosk "${k.name}"\n${current.notes || ''}`
@@ -310,7 +314,7 @@ export function registerKioskRoutes(app: express.Express, db: DB, readSettings: 
 
   app.post('/kiosk/api/repair-submit',wrap((req,res)=>{
     const b=req.body??{},k=kioskByToken(b.token),s=sessions.get(String(b.sessionId??''))
-    if(!s||s.kioskId!==k.id||!s.repair||!['waiting','submitted'].includes(s.status))throw new HttpErr(409,'This repair request has finished. Ask staff to send it again.')
+    if(!s||s.store!==db||s.kioskId!==k.id||!s.repair||!['waiting','submitted'].includes(s.status))throw new HttpErr(409,'This repair request has finished. Ask staff to send it again.')
     if(s.status==='submitted')return res.json({ok:true})
     const repair=s.repair,answers=intakeAnswers(repair.questions,b.answers)
     db.transaction(()=>{
@@ -331,8 +335,7 @@ export function registerKioskRoutes(app: express.Express, db: DB, readSettings: 
       const b = (req.body ?? {}) as Record<string, unknown>
       const k = kioskByToken(b.token)
       const s = sessions.get(String(b.sessionId ?? ''))
-      if (s && s.kioskId === k.id && s.status === 'waiting') finish(s, 'cancelled')
-      send(k.id, { type: 'idle' })
+      if (s && s.store===db && s.kioskId === k.id && s.status === 'waiting') {finish(s, 'cancelled');send(k.id, { type: 'idle' })}
       res.json({ ok: true })
     })
   )
@@ -351,7 +354,7 @@ export function registerKioskRoutes(app: express.Express, db: DB, readSettings: 
       const b = (req.body ?? {}) as Record<string, unknown>
       const code = String(b.code ?? '').replace(/\D/g, '')
       const name = String(b.name ?? '').trim().slice(0, 60) || 'Customer Kiosk'
-      const tillName = String(b.tillName ?? '').trim().slice(0, 60)
+      const tillName = String(b.tillName ?? '').trim().slice(0,60).slice(0, 60)
       if (!tillName) throw new ValidationError('Choose which till this kiosk belongs to')
       const p = pairCodes.get(code)
       if (!p || p.token || Date.now() - p.created > PAIR_CODE_TTL_MS)
@@ -385,7 +388,7 @@ export function registerKioskRoutes(app: express.Express, db: DB, readSettings: 
     wrap((req, res) => {
       const id = Number(req.params.id)
       db.prepare('UPDATE kiosks SET active = 0, token = token || ? WHERE id = ?').run(`-removed-${Date.now()}`, id)
-      const open=openSessionFor(id)
+      const open=openSessionFor(id,db)
       if(open)finish(open,'cancelled')
       send(id, { type: 'unpaired' })
       for (const r of streams.get(id) ?? []) r.end()
@@ -426,7 +429,7 @@ export function registerKioskRoutes(app: express.Express, db: DB, readSettings: 
         if(!questions?.length)throw new ValidationError('Add questions for this equipment category in Work Order Settings first')
         repair={workOrderId:id,customerId:w.customer_id,unitId:w.unit_id,category:w.category,number:'WO-'+String(id).padStart(6,'0'),unitLabel:[w.brand,w.model,w.unit_type,w.serial?'S/N '+w.serial:''].filter(Boolean).join(' '),questions}
       }
-      const tillName = String(b.tillName ?? '').trim()
+      const tillName = String(b.tillName ?? '').trim().slice(0,60)
       const all = db.prepare('SELECT * FROM kiosks WHERE active = 1 ORDER BY id').all() as KioskRow[]
       if (all.length === 0) throw new HttpErr(404, 'No kiosk is paired yet. Pair the iPad in Settings first.')
       if(b.customerId!==undefined && (!Number.isSafeInteger(b.customerId) || Number(b.customerId)<=0))throw new ValidationError('Choose a valid customer')
@@ -438,26 +441,27 @@ export function registerKioskRoutes(app: express.Express, db: DB, readSettings: 
         all.find((k) => k.till_name.toLowerCase() === tillName.toLowerCase()) ??
         (all.length === 1 ? all[0] : undefined)
       if (!kiosk) throw new HttpErr(404, `No kiosk is linked to till "${tillName}". Link one in Settings.`)
+      const active=openSessionFor(kiosk.id,db)
+      if(active)throw new HttpErr(409,`Kiosk busy: ${kiosk.name} is being used by ${active.tillName||'another till'} for ${active.repair?'repair questions':active.targetId?'customer validation':'new customer details'}. Please wait for that customer to finish, then try again.`, 'KIOSK_BUSY')
       if (!(streams.get(kiosk.id)?.size ?? 0))
         throw new HttpErr(409, `The kiosk "${kiosk.name}" is offline. Check the iPad is on, on Wi-Fi and showing the kiosk page.`)
 
       if(target && [...(streams.get(kiosk.id)??[])].some(r=>r.locals.kioskReviewVersion!==2))throw new HttpErr(409,'Reload the kiosk browser page and close any other kiosk tabs, then try Validate on kiosk again. The open page does not support customer validation.')
 
       if(repair&&[...(streams.get(kiosk.id)??[])].some(r=>r.locals.kioskIntakeVersion<(repair!.questions.some(q=>q.showWhen||q.endOn?.length)?2:1)))throw new HttpErr(409,'Reload the kiosk browser page and close older kiosk tabs before sending repair questions.')
-      // A newer request replaces an older unanswered one on the same kiosk
-      const old = openSessionFor(kiosk.id)
-      if (old) finish(old, 'cancelled')
+      // This handler is synchronous: check and reserve cannot interleave across tills.
 
       const id = crypto.randomUUID()
       const timer = setTimeout(() => {
         const s = sessions.get(id)
-        if (s && s.status === 'waiting') {
+        if (s && s.store===db && s.status === 'waiting') {
           finish(s, 'expired')
           send(kiosk.id, { type: 'idle' })
         }
       }, SESSION_TIMEOUT_MS)
       timer.unref()
       const session: LiveSession = {
+        store:db,
         repair,
         targetId: target?.id,
         originalContact: target ? contactDetails(target) : undefined,
@@ -486,7 +490,7 @@ export function registerKioskRoutes(app: express.Express, db: DB, readSettings: 
     '/api/kiosk-sessions/:id',
     wrap((req, res) => {
       const s = sessions.get(req.params.id)
-      if (!s) throw new HttpErr(404, 'This kiosk request has finished')
+      if (!s||s.store!==db) throw new HttpErr(404, 'This kiosk request has finished')
       res.json(publicSession(s))
     })
   )
@@ -496,7 +500,7 @@ export function registerKioskRoutes(app: express.Express, db: DB, readSettings: 
     '/api/kiosk-sessions/:id/cancel',
     wrap((req, res) => {
       const s = sessions.get(req.params.id)
-      if (s && s.status === 'waiting') {
+      if (s && s.store===db && s.status === 'waiting') {
         finish(s, 'cancelled')
         send(s.kioskId, { type: 'idle' })
       }
@@ -563,4 +567,4 @@ function localToday(): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
 
-export function cancelWorkOrderKioskSessions(workOrderId:number){for(const s of sessions.values()){if(s.status==='waiting'&&s.repair?.workOrderId===workOrderId){finish(s,'cancelled');try{send(s.kioskId,{type:'idle'})}catch{/* Closed stream; the next kiosk request will also be rejected. */}}}}
+export function cancelWorkOrderKioskSessions(workOrderId:number,db:DB){for(const s of sessions.values()){if(s.store===db&&s.status==='waiting'&&s.repair?.workOrderId===workOrderId){finish(s,'cancelled');try{send(s.kioskId,{type:'idle'})}catch{/* Closed stream; the next kiosk request will also be rejected. */}}}}

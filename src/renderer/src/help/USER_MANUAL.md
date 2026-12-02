@@ -1040,3 +1040,8 @@ Update Store Server and all tills, reload the kiosk page and close older tabs. O
 The Work Orders list counts elapsed whole 24-hour days from check-in. Open tickets, including Ready for Pick Up, continue counting until actually picked up. Picked-up tickets stop at their recorded closing event; later note edits do not move that time. Hover over the duration to see the pickup time. Closed stays shorter than a day display Less than 1 day.
 
 Cancelled tickets stop at cancellation time. If a ticket is reopened, counting continues from its original check-in until it closes again; the latest pickup event is then used. An older closed ticket with no recorded closing event displays a dash rather than guessing from its last edit date. Update the Store Server before tills to receive this information.
+
+
+## Shared kiosk and required validation contact (v0.3.79)
+
+One paired kiosk can serve the Store Server and four tills. An active signup, validation or repair questionnaire stays with its initiating station; other requests show Kiosk busy with station/task and a manual retry. Completion, cancellation or the five-minute timeout releases it. No queue or forced takeover. Existing-customer validation requires a valid mobile phone number and email, including Accept details; incomplete contacts open for editing. Tax exemption remains read-only and contact collection does not grant marketing permission. New signup mobile stays optional. Update Store Server first, then tills, and reload the kiosk page. With exactly one paired kiosk every station uses it automatically; the linked till is a preference when multiple kiosks exist.

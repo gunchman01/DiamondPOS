@@ -1,13 +1,11 @@
-# DiamondPOS v0.3.78 — In Shop stops at pickup
+# DiamondPOS v0.3.79 — Shared kiosk and customer validation
 
-Update Store Server first, then tills. No new migration or website upload. The API now supplies the recorded closing time used by the Work Orders list.
+Update Store Server first, then all tills. Reload the kiosk browser. No new database migration or website upload.
 
-Picked-up tickets stop at pickup, not today or last note edit. Open/Ready for Pick Up keep counting. Cancelled jobs stop at cancellation. Reopening resumes age from original check-in until next closing event. Closed stays under24hours show Less than1day; unknown/invalid old timestamps show a dash. Hover the In Shop value for pickup/cancellation time.
+One paired kiosk can serve the Store Server and four tills. An active signup, validation or repair questionnaire stays with its initiating station; other requests show Kiosk busy with station/task and a manual retry. Completion, cancellation or the five-minute timeout releases it. No queue or forced takeover. Existing-customer validation requires a valid mobile phone number and email, including Accept details; incomplete contacts open for editing. Tax exemption remains read-only and contact collection does not grant marketing permission. New signup mobile stays optional.
 
-491 regression checks/typecheck/build passed. Actual Windows/store data still to confirm; inspect the same picked-up row on different days or after editing notes.
-
-Publish after main check-in:
-https://github.com/gunchman01/DiamondPOS/releases/new?tag=v0.3.78&target=main
+Publish release after main check-in:
+https://github.com/gunchman01/DiamondPOS/releases/new?tag=v0.3.79&target=main
 
 ## Git commands
 
@@ -23,9 +21,9 @@ npm test
 npm run build
 ```
 
-Only if publishing via Git instead of release page:
+Only if publishing via Git instead of the release page:
 
 ```bash
-git tag v0.3.78
-git push origin v0.3.78
+git tag v0.3.79
+git push origin v0.3.79
 ```

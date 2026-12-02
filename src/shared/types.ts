@@ -374,9 +374,10 @@ export interface StoreSettings {
 // ----- Customer kiosk (iPad) -------------------------------------------------
 
 export interface KioskInfo {
+  busy?:{tillName:string;task:string;expiresAt:string}|null
   id: number
   name: string
-  /** Till this kiosk belongs to (matches the till's computer name) */
+  /** Preferred till; one paired kiosk can be shared by every till. */
   tillName: string
   online: boolean
   pairedAt: string
