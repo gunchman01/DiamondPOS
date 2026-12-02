@@ -20,6 +20,7 @@ export type Screen =
   | 'marketing'
   | 'workorders'
   | 'help'
+  | 'howto'
   | 'feedback'
   | 'held'
   | 'receiving'

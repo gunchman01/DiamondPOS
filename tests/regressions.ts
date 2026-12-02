@@ -1,3 +1,4 @@
+import {testHelpGuides} from './help-guides'
 import {testStaffIntake} from './staff-intake'
 import {testWorkOrderTiming} from './work-order-timing'
 import {testWorkOrderCancellation} from './work-order-cancellation'
@@ -798,6 +799,7 @@ async function main() {
   await testWarranty(check,dir)
   await testRepairIntake(check,dir)
   await testStaffIntake(check,dir)
+  testHelpGuides(check)
   await testWorkOrderCancellation(check,dir)
   await testWorkOrderTiming(check,dir)
   console.log(`\n${checks} regression checks passed.`)

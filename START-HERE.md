@@ -1,11 +1,11 @@
-# DiamondPOS v0.3.83 — Customer editor layering
+# DiamondPOS v0.3.84 — Operations How To guide
 
-Update the Store Server and tills. No migration, website upload or kiosk reload needed for this desktop layering fix.
+Update the desktop stations to see Home → Operations → How To. No schema change, website upload or kiosk refresh is required for this guide.
 
-Customer editing now stays above the sale toolbar and selected-customer box. The missing-contact workflow keeps its editor/kiosk window above account dialogs too.
+46 searchable topics cover installation, setup, customers/items, printing, retail sales, returns/voids, accounts, work orders from check-in through pickup, warranty, receiving, QuickBooks, closeout, marketing and troubleshooting. ? Help remains the reference manual.
 
 Publish release after main check-in:
-https://github.com/gunchman01/DiamondPOS/releases/new?tag=v0.3.83&target=main
+https://github.com/gunchman01/DiamondPOS/releases/new?tag=v0.3.84&target=main
 
 ## Git commands
 
@@ -24,6 +24,6 @@ npm run build
 Only if publishing via Git instead of the release page:
 
 ```bash
-git tag v0.3.83
-git push origin v0.3.83
+git tag v0.3.84
+git push origin v0.3.84
 ```

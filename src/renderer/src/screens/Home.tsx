@@ -17,6 +17,7 @@ export type NavTarget =
   | 'marketing'
   | 'workorders'
   | 'help'
+  | 'howto'
   | 'feedback'
   | 'held'
   | 'receiving'
@@ -83,7 +84,8 @@ const OPERATIONS: Section = {
     { kind: 'tile', col: 3, row: 1, icon: 'marketing', label: 'Marketing', go: 'marketing' },
     { kind: 'tile', col: 5, row: 1, icon: 'reports', label: 'Reports', go: 'reports' },
     { kind: 'tile', col: 7, row: 1, icon: 'settings', label: 'Settings', go: 'settings' },
-    { kind: 'tile', col: 9, row: 1, icon: 'updates', label: 'Updates', go: 'updates' }
+    { kind: 'tile', col: 9, row: 1, icon: 'updates', label: 'Updates', go: 'updates' },
+    { kind: 'tile', col: 1, row: 3, icon: 'help', label: 'How To', go: 'howto' }
   ]
 }
 

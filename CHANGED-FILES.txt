@@ -1,14 +1,21 @@
-DiamondPOS v0.3.83
-Baseline 15cb887a24a1b06f7a2b373bec42bf0767f04a43
+DiamondPOS v0.3.84
+Baseline 6a8d792bfe1217981ffe1f99511ecd369088427d
 
 CHANGED-FILES.txt
 CHANGELOG.md
 PENDING-CHANGES.md
 START-HERE.md
 TESTING-NOTES.md
+docs/HOW_TO_REVIEW.md
 docs/PROJECT_NOTES.md
 package-lock.json
 package.json
+src/renderer/src/App.tsx
+src/renderer/src/help/HOW_TO.md
 src/renderer/src/help/USER_MANUAL.md
-src/renderer/src/screens/CustomerContactCheck.tsx
-src/renderer/src/styles.css
+src/renderer/src/help/content.ts
+src/renderer/src/menus.ts
+src/renderer/src/screens/Help.tsx
+src/renderer/src/screens/Home.tsx
+tests/help-guides.ts
+tests/regressions.ts

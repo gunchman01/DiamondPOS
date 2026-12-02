@@ -71,6 +71,11 @@ git tag vX.Y.Z-beta.1 && git push origin vX.Y.Z-beta.1   # beta (pre-release)
 
 ## Progress log
 
+### 2 December 2026 — v0.3.84 Operations How To
+
+Reviewed application screen labels/workflows, shared work-order stages, held reservations, receiving match logic and server checkout/integration behavior to author 46 task guides in HOW_TO.md. New Operations tile opens a dedicated howto route using Help search/contents renderer; context-sensitive Help remains the reference manual. Extracted existing help parsing/address functions to help/content.ts for content validation, retaining Help exports. Corrected three obsolete reference-manual statements. No schema/server changes. See docs/HOW_TO_REVIEW.md for source mapping and validation scope.
+
+
 ### 2 December 2026 — v0.3.83 customer editor layering
 
 Screenshot showed sale toolbar (z25) over portaled CustomerEditor backdrop (z10). Set base modal backdrop to z100, below existing specialized overlays110–140, and keep all CustomerContactCheck modes inside one fixed z150 portal layer so transitions to editor/kiosk do not fall behind the sale or account window. No server or schema changes.
@@ -810,6 +815,8 @@ Store setup: **QuickBooks Enterprise Gold (latest)** on the same network; QuickB
 ---
 
 ## Next up (backlog, in rough priority order)
+
+- Verify84 Operations → How To on the store display; search, topic navigation, actual server kiosk address and key retail/repair training walkthroughs. Maintain guide wording when workflows change.
 
 - Verify83 missing-contact → Enter details and Send to kiosk over both sale/account windows; toolbar must stay behind the backdrop.
 

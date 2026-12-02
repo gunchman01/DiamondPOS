@@ -1,5 +1,9 @@
 # Diamond POS User Manual
 
+## How To — step-by-step procedures
+
+Open **Home → Operations → How To** for task-based instructions from initial server/till setup through everyday sales, complete repair intake/approval/parts/pickup, accounting sync and closeout. Search the guides or choose a topic from their contents list. The Help manual remains available through **? Help**.
+
 ## Getting started
 Diamond POS runs on every computer in the store. One computer is the **Store Server**: it keeps the items, customers and sales for the whole store. Every other computer is a **Till** that connects to it. The Store Server can also be used as a till.
 
@@ -35,7 +39,7 @@ Home is where every area of the app starts.
 **"I want to…"**: the drop-down at the top left of every screen takes you straight to what you want to do: make a sale, return items, open held receipts, check in a repair, find a customer, look up an item, print price tags, see today's sales, go to the Home screen and more. Each computer can choose what's in it (Settings → Menus).
 - The buttons on the left open the most-used screens (each computer can choose them in **Settings → Menus**). **Today** shows the number of sales and the takings so far.
 - The tiles on the right are grouped like the store: Point of Sale, Purchasing, Inventory and Operations.
-- Tiles marked "coming soon" (for example Held Receipts, End of Day and Purchase Orders) are not built yet.
+- Tiles marked "coming soon" (for example Purchase Orders and PO List) are not built yet. Held Receipts and End of Day are available.
 - Press **F1** on any screen, or click **? Help** at the top, to open this manual.
 
 ## Making a sale
@@ -94,7 +98,7 @@ Use a held receipt when a sale is built ahead of time, for example when a custom
 **Holding a sale**
 1. Add the customer (F5) and the items.
 2. Press **F6 Hold receipt**. Type a note (what it's waiting for, who to call) and click **Hold receipt**.
-3. The screen clears. The sale is kept on the Store Server, so any till can open it. Stock isn't taken until it's paid.
+3. The screen clears. The sale is kept on the Store Server, so any till can open it. Tracked stock is reserved when the hold is saved, then consumed without a second deduction at checkout; cancelling/deleting the hold releases the reservation.
 
 **When the customer comes in**
 - On the Sale screen with nothing on it, press **F6 Held receipts** (the red number shows how many are waiting), find it and click **Open**. Or open **Held Receipts** from Home and click **Ring up at till**.
@@ -164,7 +168,7 @@ Open **Work Orders**. The coloured buttons at the top filter by stage; the searc
 - **Approved to Fix**: already allocated parts are not deducted again.
 - **NOT FIXED**: the customer declined. Any parts go back into stock.
 - **Waiting on Parts**: waiting for required parts. Return to **Approved to Fix** when repair work resumes, or move directly to **Ready for Review** when complete.
-- **Approved to Fix** can move directly to **Ready for Review**; there is no separate On the Bench stage.
+- **On the Bench** is used when an approved job has its required parts and the mechanic starts work. Move to **Ready for Review** when complete, or back to **Waiting on Parts** if another part is needed. Approved jobs can also move directly to review when appropriate.
 - **Ready for Review**: for a manager to check the ticket. No email is sent at this stage.
 - **Ready for Customer Pick Up**: the customer can collect it and pay.
 - **Picked up / Closed**: the ticket is finished and locked.

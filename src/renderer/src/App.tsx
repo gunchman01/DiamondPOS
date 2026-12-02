@@ -41,6 +41,7 @@ type Tab =
   | 'marketing'
   | 'workorders'
   | 'help'
+  | 'howto'
   | 'feedback'
   | 'held'
   | 'receiving'
@@ -60,6 +61,7 @@ const TITLES: Record<Tab, string> = {
   settings: 'Settings',
   updates: 'Updates',
   help: 'Help',
+  howto: 'How To',
   feedback: 'Feedback & Requests',
   held: 'Held Receipts',
   receiving: 'Receiving',
@@ -81,6 +83,7 @@ const HELP_TOPIC: Record<Tab, string> = {
   settings: 'settings',
   updates: 'updates',
   help: 'getting-started',
+  howto: 'getting-started',
   feedback: 'feedback-and-requests',
   held: 'held-receipts',
   receiving: 'receiving',
@@ -249,7 +252,7 @@ export default function App() {
           </button>
         </div>
       </nav>
-      <main className={tab === 'sell' || tab === 'home' || tab === 'help' ? 'content flush' : 'content'}>
+      <main className={tab === 'sell' || tab === 'home' || tab === 'help' || tab === 'howto' ? 'content flush' : 'content'}>
         {tab === 'home' && (
           <Home buttons={[]} onGo={go} onNavigate={(t) => (t === 'feedback' ? openFeedback() : setTab(t))} />
         )}
@@ -285,7 +288,8 @@ export default function App() {
         {tab === 'history' && <SalesHistory />}
         {tab === 'settings' && <Settings boot={boot} onChange={setBoot} />}
         {tab === 'updates' && <Updates boot={boot} onChange={setBoot} health={health} />}
-        {tab === 'help' && <Help topic={helpTopic} onFeedback={openFeedback} boot={boot} />}
+        {tab === 'howto' && <Help key="howto" guide onFeedback={openFeedback} boot={boot} />}
+        {tab === 'help' && <Help key="manual" topic={helpTopic} onFeedback={openFeedback} boot={boot} />}
         {tab === 'feedback' && <Feedback boot={boot} fromScreen={feedbackFrom} />}
         {tab === 'vendors' && <Vendors onReceiving={(id) => { setReceivingToLoad(id); setTab('receiving') }} />}
         {tab === 'receiving' && <Receiving onOpenWorkOrder={id=>{setWorkOrderToOpen(id);setTab('workorders')}} receiptToLoad={receivingToLoad} onReceiptLoaded={() => setReceivingToLoad(null)} boot={boot} startNew={intent === 'receive'} onIntentDone={() => setIntent(null)} />}
