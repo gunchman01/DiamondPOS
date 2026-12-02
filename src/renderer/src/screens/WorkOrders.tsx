@@ -1,8 +1,9 @@
+import {inShopAge} from '../../../shared/workOrderTiming'
 import { useEffect, useState } from 'react'
 import type { BootInfo } from '../../../shared/types'
 import { STAGES, stage, stageStyle, DEFAULT_STAGE_COLORS, type WoSaleMode, type WoStatus, type WoSummary } from '../../../shared/workorders'
 import { api } from '../api'
-import { money } from '../format'
+import { money, dateTime } from '../format'
 import NewWorkOrder from './NewWorkOrder'
 import WorkOrderTicket from './WorkOrderTicket'
 import WorkOrderSettings from './WorkOrderSettings'
@@ -10,10 +11,7 @@ import EquipmentLookup from './EquipmentLookup'
 
 type View = { kind: 'list' } | { kind: 'ticket'; id: number } | { kind: 'settings' }
 
-const age = (iso: string) => {
-  const days = Math.floor((Date.now() - Date.parse(iso)) / 86_400_000)
-  return days === 0 ? 'today' : `${days} day${days === 1 ? '' : 's'}`
-}
+
 
 /** Work orders: tickets by stage, check in a unit, open a ticket, settings. */
 export default function WorkOrders({
@@ -148,7 +146,7 @@ export default function WorkOrders({
                 </span>
               </td>
               <td>{w.mechanicName || 'Unassigned'}</td>
-              <td className="muted">{age(w.createdAt)}</td>
+              <td className="muted" title={w.status==='closed'?(w.closedAt?`${w.cancelled?'Cancelled':'Picked up'} ${dateTime(w.closedAt)}`:'Pickup time not recorded'):'Elapsed time since check-in'}>{inShopAge(w)}</td>
               <td className="r">
                 {money(w.totalCents)}
                 {w.feeStatus === 'paid' && w.status !== 'closed' && <div className="muted small">{money(w.balanceDueCents)} due</div>}

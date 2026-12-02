@@ -1034,3 +1034,9 @@ For custom branching, each question has **Show this question → Always / When [
 Hidden answers are cleared if the customer changes the earlier answer. Required hidden questions cannot block submission, and they are not stored or printed as Not answered. Only questions reached on that submission appear in its saved snapshot and compact printed table. Old snapshots remain unchanged. Changing settings affects new requests, not a form already sent to the kiosk.
 
 Update Store Server and all tills, reload the kiosk page and close older tabs. Old pages cannot accept conditional questionnaires and show a reload instruction on the till. No website upload or new database migration is needed. Existing custom questionnaires do not change until you configure their rules.
+
+
+### In Shop duration
+The Work Orders list counts elapsed whole 24-hour days from check-in. Open tickets, including Ready for Pick Up, continue counting until actually picked up. Picked-up tickets stop at their recorded closing event; later note edits do not move that time. Hover over the duration to see the pickup time. Closed stays shorter than a day display Less than 1 day.
+
+Cancelled tickets stop at cancellation time. If a ticket is reopened, counting continues from its original check-in until it closes again; the latest pickup event is then used. An older closed ticket with no recorded closing event displays a dash rather than guessing from its last edit date. Update the Store Server before tills to receive this information.

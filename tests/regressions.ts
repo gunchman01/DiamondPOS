@@ -1,3 +1,4 @@
+import {testWorkOrderTiming} from './work-order-timing'
 import {testWorkOrderCancellation} from './work-order-cancellation'
 import {testRepairIntake} from './repair-intake'
 import {testWarranty} from './warranty'
@@ -796,6 +797,7 @@ async function main() {
   await testWarranty(check,dir)
   await testRepairIntake(check,dir)
   await testWorkOrderCancellation(check,dir)
+  await testWorkOrderTiming(check,dir)
   console.log(`\n${checks} regression checks passed.`)
 }
 main().catch((error) => { console.error(error); process.exitCode = 1 }).finally(() => fs.rmSync(dir, { recursive: true, force: true }))

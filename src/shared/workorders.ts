@@ -151,6 +151,7 @@ export interface WarrantyBilling {
  providerExempt:boolean;customerExempt:boolean;providerNetCents:number;customerNetCents:number;providerTotalCents:number;customerTotalCents:number;customerBalanceCents:number;taxRate:number
 }
 export interface WorkOrder {
+  closedAt?:string|null
   cancellation?:{reason:string;by:string;at:string;feeStatus:string;feeCents:number;feeSaleId:number|null}|null
   intakes?:import('./repairIntake').IntakeResponse[]
   warranty?:WarrantyBilling|null
@@ -194,6 +195,7 @@ export interface WorkOrder {
 }
 
 export interface WoSummary {
+  closedAt?:string|null
   cancelled?:boolean
   estimate?: EstimateInfo | null
   id: number

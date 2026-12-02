@@ -2,7 +2,7 @@
 
 > **For Claude / anyone picking this up:** read this file first. It records how the project is set up, what's done, and what's next. Keep it updated at the end of each work session.
 
-_Last updated: 24 November 2026 (audited work-order cancellation)_
+_Last updated: 2 December 2026 (In Shop duration stops at pickup)_
 
 ---
 
@@ -70,6 +70,12 @@ git tag vX.Y.Z-beta.1 && git push origin vX.Y.Z-beta.1   # beta (pre-release)
 ---
 
 ## Progress log
+
+### v0.3.78 — 2 December 2026: freeze In Shop at pickup
+
+User reports In Shop is wrong after pickup. Renderer age() always used Date.now() with createdAt. Added optional closedAt to WO summary/detail, derived from latest status=closed history event by id, or explicit cancellation audit time for cancelled jobs. Current status must be closed; reopened jobs return null until next close. Normalize SQLite UTC/history ISO safely. Never updated_at: later notes/group changes must not move pickup time. No sale-date fallback because accounting overrides can be backdated; missing historical close events stay unknown. Renderer inShopAge uses now only for open tickets, closedAt only for closed jobs, guards invalid/negative intervals and shows Less than1day for short closed stays. Tooltip shows picked up/cancelled time or unknown. No mutation of old dates, schema47/minclient70 unchanged; update server first then tills for new optional API field.
+
+Baseline main289a88d704ebadcdf9b0713d824fddba2fa3e887/version77. Workspace maintenance removed former checkout; recovered fresh shallow GitHub clone to /workspace/scratch/02659356d4b8/DiamondPOS, npm ci completed with Electron native dependencies. No user backup/database touched.491 regression checks, typecheck and production build passed. New real SQLite/API tests verify fixed age across future dates/later note updates, active Ready for Pick Up continues, short/unknown/invalid cases, reopened and second pickup, cancellation audit, and list/detail API agreement. No actual Windows UI or store database test, real printing/messages/QB changes. Next: install78 server/tills and confirm old picked-up rows stop aging with pickup tooltip; marketing campaign issue still awaits counts/error/test-source from user, no marketing fix here.
 
 ### v0.3.77 — 30 November 2026: conditional kiosk questions and automatic finish
 
@@ -779,6 +785,8 @@ Store setup: **QuickBooks Enterprise Gold (latest)** on the same network; QuickB
 ---
 
 ## Next up (backlog, in rough priority order)
+
+- Verify78 In Shop on actual picked-up rows after server/till update; note edits must not change duration. Historical rows without closure events show a dash.
 
 - Verify v0.3.74 cancellation reason/parts acknowledgement on Windows; check Cancelled filter/history and unchanged paid estimate receipt. No fee refund automation added.
 

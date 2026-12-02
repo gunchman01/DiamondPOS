@@ -1,3 +1,4 @@
+import {workOrderClosedAt} from './workOrderTiming'
 import { serviceText,textSettings,textSettingsView,saveTextSettings,sendServiceText,type ChannelResult } from './serviceNotifications'
 import {enrichWarranty} from './warranty'
 import {customerWarrantyView} from '../../shared/warranty'
@@ -366,6 +367,7 @@ export function loadWorkOrder(db: DB, id: number, taxRate: number): WorkOrder | 
       }[]
     ).map((h) => ({ at: iso(h.at)!, status: h.status, note: h.note, by: h.by_name }))
     const result: WorkOrder = {
+      closedAt:workOrderClosedAt(db,id),
       cancellation:workOrderCancellation(db,id),
       intakes:workOrderIntakes(db,id),
       relatedOrders: relatedOrders(db,id),
@@ -663,6 +665,7 @@ export function registerWorkOrderRoutes(app: express.Express, db: DB, readSettin
         taxExemptState({ taxExempt: true, taxExemptExpires: (r.tax_exempt_expires as string) ?? null }, today()).kind !== 'expired'
       return {
         id: r.id,
+        closedAt:workOrderClosedAt(db,r.id),
         cancelled:!!workOrderCancellation(db,r.id),
         number: woNumber(r.id),
         status: r.status,

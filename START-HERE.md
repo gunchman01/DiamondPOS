@@ -1,16 +1,13 @@
-# DiamondPOS v0.3.77 — conditional kiosk questions
+# DiamondPOS v0.3.78 — In Shop stops at pickup
 
-1. Update Store Server and tills, then reload the kiosk page and close older tabs.
-2. Work Order Settings → Customer kiosk · Repair intake questions → Mowers.
-3. Put Does it run? first as Yes/No. Click Set first question: No submits / Yes shows follow-ups. Main Save settings.
-4. Repeat for Handhelds if desired. Existing groups stay unchanged until you apply rules.
+Update Store Server first, then tills. No new migration or website upload. The API now supplies the recorded closing time used by the Work Orders list.
 
-No submits immediately without Send; Yes reveals follow-ups. Hidden questions/answers are omitted from that saved/printed submission. Custom show/finish rules can use earlier choice questions. Not sure requires manual Send unless separately configured to finish. A required visible question before the terminal one must be answered first.
+Picked-up tickets stop at pickup, not today or last note edit. Open/Ready for Pick Up keep counting. Cancelled jobs stop at cancellation. Reopening resumes age from original check-in until next closing event. Closed stays under24hours show Less than1day; unknown/invalid old timestamps show a dash. Hover the In Shop value for pickup/cancellation time.
 
-No website upload/new migration (schema47 unchanged). Old snapshots stay unchanged. Test on a non-live ticket and confirm No sends once / Yes asks follow-ups before store use; actual device visual interaction not tested here.483 regression checks/typecheck/build checked before commit.
+491 regression checks/typecheck/build passed. Actual Windows/store data still to confirm; inspect the same picked-up row on different days or after editing notes.
 
 Publish after main check-in:
-https://github.com/gunchman01/DiamondPOS/releases/new?tag=v0.3.77&target=main
+https://github.com/gunchman01/DiamondPOS/releases/new?tag=v0.3.78&target=main
 
 ## Git commands
 
@@ -29,6 +26,6 @@ npm run build
 Only if publishing via Git instead of release page:
 
 ```bash
-git tag v0.3.77
-git push origin v0.3.77
+git tag v0.3.78
+git push origin v0.3.78
 ```

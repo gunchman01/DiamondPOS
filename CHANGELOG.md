@@ -14,6 +14,11 @@ How to write a section (newest at the top):
 
 ---
 
+## v0.3.78 - 2 December 2026
+- Fixed: In Shop stops counting at the recorded pickup time, rather than continuing after a unit leaves. Later note edits do not change its duration.
+- Open and Ready for Pick Up tickets continue counting. Cancelled tickets stop at cancellation time. A dash means an older ticket has no reliable closing timestamp.
+- Update the Store Server first, then tills, so the list receives the recorded stop time. No database migration or website update is needed.
+
 ## v0.3.77 - 30 November 2026
 - Kiosk repair questions can now appear based on an earlier answer. Configure separate rules for mowers, handhelds and other equipment.
 - Set “Does it run?” so No finishes and submits immediately, while Yes shows follow-up questions. A shortcut applies that pattern to the selected category.
