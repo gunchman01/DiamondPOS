@@ -187,6 +187,9 @@ export const api = {
   woAddMechanic: (name:string) => request('POST','/api/workorders/mechanics',{name}),
   woRemoveMechanic: (id:number) => request('POST',`/api/workorders/mechanics/${id}/remove`),
   woAssignMechanic: (id:number,mechanicId:number|null,by:string) => request<WorkOrder>('POST',`/api/workorders/${id}/mechanic`,{mechanicId,by}),
+  mechanicDevices:()=>request<import('../../shared/mechanicMobile').MechanicDevice[]>('GET','/api/mechanic-devices'),
+  mechanicPair:(mechanicId:number)=>request<import('../../shared/mechanicMobile').MechanicPairing>('POST','/api/mechanic-devices/pair',{mechanicId}),
+  mechanicRevoke:(id:number)=>request<{ok:boolean}>('POST',`/api/mechanic-devices/${id}/revoke`,{}),
   repairIntakeSettings:()=>request<import('../../shared/repairIntake').IntakeSettings>('GET','/api/repair-intake/settings'),
   saveRepairIntakeSettings:(b:import('../../shared/repairIntake').IntakeSettings)=>request<import('../../shared/repairIntake').IntakeSettings>('PUT','/api/repair-intake/settings',b),
   staffIntake:(id:number)=>request<import('../../shared/repairIntake').StaffIntakeDraft>('GET',`/api/workorders/${id}/staff-intake`),
@@ -207,7 +210,7 @@ export const api = {
   wo: (id: number) => request<WorkOrder>('GET', `/api/workorders/${id}`),
   woCreate: (b: { customerId: number; unitId: number; problem: string; hoursIn: number | null; by: string; awaitingIntake?:boolean; noFee?: boolean; feeCents?: number; linkToId?:number }) =>
     request<WorkOrder>('POST', '/api/workorders', b),
-  woUpdate: (id: number, b: Partial<Pick<WorkOrder, 'problem' | 'diagnosis' | 'workDone' | 'internalNotes' | 'hoursIn'>>) =>
+  woUpdate: (id: number, b: Partial<Pick<WorkOrder, 'problem' | 'diagnosis' | 'workDone' | 'internalNotes' | 'hoursIn'>>&{expectedRepairNotes?:{diagnosis:string;workDone:string}}) =>
     request<WorkOrder>('PUT', `/api/workorders/${id}`, b),
   woBillEstimateFee:(id:number,by:string)=>request<WorkOrder>('POST',`/api/workorders/${id}/bill-estimate-fee`,{by}),
   woStatus: (id: number, status: WoStatus, by: string) => request<WorkOrder>('POST', `/api/workorders/${id}/status`, { status, by }),

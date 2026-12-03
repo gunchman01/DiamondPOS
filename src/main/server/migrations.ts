@@ -725,6 +725,9 @@ export const migrations: Migration[] = [
  ,{version:47,name:'audited work order cancellation',up:`
  CREATE TABLE work_order_cancellations(work_order_id INTEGER PRIMARY KEY REFERENCES work_orders(id),reason TEXT NOT NULL,by_name TEXT NOT NULL,cancelled_at TEXT NOT NULL,fee_status TEXT NOT NULL,fee_cents INTEGER NOT NULL,fee_sale_id INTEGER REFERENCES sales(id),stock_json TEXT NOT NULL);
  `}
+ ,{version:48,name:'paired mechanic phones',up:`
+ CREATE TABLE mechanic_devices(id INTEGER PRIMARY KEY AUTOINCREMENT,mechanic_id INTEGER NOT NULL REFERENCES mechanics(id),name TEXT NOT NULL,token_hash TEXT NOT NULL UNIQUE,created_at TEXT NOT NULL,last_seen_at TEXT,expires_at TEXT NOT NULL,revoked_at TEXT);
+ `}
 ]
 
 export const LATEST_SCHEMA_VERSION = Math.max(...migrations.map((m) => m.version))

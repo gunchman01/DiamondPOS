@@ -59,6 +59,7 @@ export default function WorkOrderTicket(props: {
     const timer = setInterval(() => void loadColors(), 30000)
     return () => { live = false; clearInterval(timer) }
   }, [])
+  const saveTicketNotes=(id:number,b:Partial<Pick<WorkOrder,'problem'|'diagnosis'|'workDone'|'internalNotes'|'hoursIn'>>)=>api.woUpdate(id,{...b,expectedRepairNotes:{diagnosis:wo!.diagnosis,workDone:wo!.workDone}})
   const show = (w: WorkOrder) => {
     setWo(w)
     setNotes({ problem: w.problem, diagnosis: w.diagnosis, workDone: w.workDone, internalNotes: w.internalNotes })
@@ -101,7 +102,7 @@ export default function WorkOrderTicket(props: {
   const shortParts = wo.lines.filter((l) => l.short)
   const move = (to: WoStatus) =>
     run(async () => {
-      if (notesDirty) await api.woUpdate(wo.id, notes)
+      if (notesDirty) await saveTicketNotes(wo.id, notes)
       return api.woStatus(wo.id, to, props.by)
     }, `Moved to ${stage(to).label}`)
 
@@ -160,13 +161,13 @@ export default function WorkOrderTicket(props: {
           >
             🏷 Label
           </button>
-          {['needs_estimate','waiting_customer'].includes(wo.status)&&<button className="primary" disabled={busy} onClick={()=>run(async()=>{if(notesDirty)show(await api.woUpdate(wo.id,notes));setPreview({...await api.woEmailPreview(wo.id,true),estimate:true})})}>✉ {wo.estimate?'Send revised estimate':'Send estimate for decision'}</button>}
+          {['needs_estimate','waiting_customer'].includes(wo.status)&&<button className="primary" disabled={busy} onClick={()=>run(async()=>{if(notesDirty)show(await saveTicketNotes(wo.id,notes));setPreview({...await api.woEmailPreview(wo.id,true),estimate:true})})}>✉ {wo.estimate?'Send revised estimate':'Send estimate for decision'}</button>}
           {st.canEmail && (
             <button
               disabled={busy}
               onClick={() =>
                 run(async () => {
-                  if (notesDirty) show(await api.woUpdate(wo.id, notes))
+                  if (notesDirty) show(await saveTicketNotes(wo.id, notes))
                   setPreview({...await api.woEmailPreview(wo.id),estimate:wo.status==='waiting_customer'})
                 })
               }
@@ -186,22 +187,22 @@ export default function WorkOrderTicket(props: {
       {staffIntakeOpen&&<StaffRepairIntake id={wo.id} by={props.by} onClose={()=>setStaffIntakeOpen(false)} onSaved={fresh=>{setStaffIntakeOpen(false);show(fresh);setMsg('Repair intake answers saved')}}/>}
       <button type="button" disabled={busy} onClick={()=>setEditingCustomer(true)}>Edit customer information</button>
       {editingUnit&&<UnitEditor key={wo.unit.id} unit={wo.unit} customerId={wo.customerId} brands={unitBrands} onCancel={()=>setEditingUnit(false)} onSaved={u=>{setEditingUnit(false);setWo(w=>w?{...w,unit:u}:w);setMsg('Unit updated on this work order and the customer equipment record');api.wo(props.id).then(setWo).catch(e=>setError('Unit saved, but ticket refresh failed: '+e.message))}}/>}
-      {cancelling&&<CancelWorkOrder wo={wo} by={props.by} onClose={()=>setCancelling(false)} beforeCancel={async()=>{if(notesDirty)await api.woUpdate(wo.id,notes)}} onDone={w=>{setCancelling(false);show(w);setMsg('Work order cancelled. Paid estimate fees and recorded payments unchanged.')}}/>}
+      {cancelling&&<CancelWorkOrder wo={wo} by={props.by} onClose={()=>setCancelling(false)} beforeCancel={async()=>{if(notesDirty)await saveTicketNotes(wo.id,notes)}} onDone={w=>{setCancelling(false);show(w);setMsg('Work order cancelled. Paid estimate fees and recorded payments unchanged.')}}/>}
       {wo.cancellation&&<section className="msg error"><h3>Cancelled · {dateTime(wo.cancellation.at)}</h3><p>{wo.cancellation.reason}</p><p>By {wo.cancellation.by}. Reserved parts released; no repair balance due. Charges below are historical only. Paid estimate fees and recorded payments remain unchanged; no automatic refund. This ticket cannot be reopened.</p>{wo.cancellation.feeSaleId&&<p>Original estimate fee receipt #{wo.cancellation.feeSaleId} retained.</p>}</section>}
       {intakeOpen&&<RepairKiosk id={wo.id} tillName={props.by} onClose={()=>{setIntakeOpen(false);const old=wo.problem;api.wo(props.id).then(fresh=>{setWo(fresh);setNotes(n=>({...n,problem:mergeIntakeProblemDraft(n.problem,old,fresh.problem)}))}).catch(e=>setError(e.message))}}/>}
-      <section className="card form"><div className="row between"><h3>Customer repair intake</h3>{!closed&&<div className="row gap"><button type="button" disabled={busy} onClick={()=>void run(async()=>{if(notesDirty)show(await api.woUpdate(wo.id,notes));setStaffIntakeOpen(true)})}>Enter / edit answers at till</button><button type="button" disabled={busy} onClick={()=>setIntakeOpen(true)}>Send intake to kiosk</button></div>}</div><p className="muted small">Customer-reported answers for staff to review. These do not approve repair charges.</p>{!wo.intakes?.length&&<p>No customer questionnaire submitted yet.</p>}{wo.intakes?.map((response,index)=><details key={response.id} open={index===0}><summary>{dateTime(response.submittedAt)} · {response.category} · {response.unitLabel}</summary><dl>{response.questions.map(q=><div key={q.id}><dt><b>{q.label}</b></dt><dd className="pre-line">{response.answers[q.id]||'Not answered'}</dd></div>)}</dl></details>)}</section>
+      <section className="card form"><div className="row between"><h3>Customer repair intake</h3>{!closed&&<div className="row gap"><button type="button" disabled={busy} onClick={()=>void run(async()=>{if(notesDirty)show(await saveTicketNotes(wo.id,notes));setStaffIntakeOpen(true)})}>Enter / edit answers at till</button><button type="button" disabled={busy} onClick={()=>setIntakeOpen(true)}>Send intake to kiosk</button></div>}</div><p className="muted small">Customer-reported answers for staff to review. These do not approve repair charges.</p>{!wo.intakes?.length&&<p>No customer questionnaire submitted yet.</p>}{wo.intakes?.map((response,index)=><details key={response.id} open={index===0}><summary>{dateTime(response.submittedAt)} · {response.category} · {response.unitLabel}</summary><dl>{response.questions.map(q=><div key={q.id}><dt><b>{q.label}</b></dt><dd className="pre-line">{response.answers[q.id]||'Not answered'}</dd></div>)}</dl></details>)}</section>
       <WarrantyPanel wo={wo} by={props.by} onSaved={show}/>
-      <div className="card row gap"><label>Assigned mechanic <select disabled={busy||closed} value={wo.mechanicId??''} onChange={e=>{const id=e.target.value?Number(e.target.value):null;void run(async()=>{if(notesDirty)await api.woUpdate(wo.id,notes);return api.woAssignMechanic(wo.id,id,props.by)},'Mechanic assigned')}}>
+      <div className="card row gap"><label>Assigned mechanic <select disabled={busy||closed} value={wo.mechanicId??''} onChange={e=>{const id=e.target.value?Number(e.target.value):null;void run(async()=>{if(notesDirty)await saveTicketNotes(wo.id,notes);return api.woAssignMechanic(wo.id,id,props.by)},'Mechanic assigned')}}>
         <option value="">Unassigned</option>
         {mechanics.filter(m=>m.active||m.id===wo.mechanicId).map(m=><option key={m.id} value={m.id} disabled={!m.active}>{m.name}{!m.active?' (removed)':''}</option>)}
       </select></label></div>
       <section className="card form"><h3>Customer visit · {wo.group?`${wo.group.count} work orders`:'Single work order'}</h3>
         <p className="muted small">Group equipment brought in together. Each unit keeps its own estimate, status, mechanic and payment.</p>
-        <div className="row gap"><button disabled={busy} onClick={()=>run(async()=>{if(notesDirty)show(await api.woUpdate(wo.id,notes));setAddingRelated(true)})}>+ Add another unit for this visit</button>
+        <div className="row gap"><button disabled={busy} onClick={()=>run(async()=>{if(notesDirty)show(await saveTicketNotes(wo.id,notes));setAddingRelated(true)})}>+ Add another unit for this visit</button>
         <select aria-label="Work order to link" value={linkId} disabled={busy} onChange={e=>setLinkId(e.target.value)}><option value="">Choose an existing ticket for this customer</option>{wo.relatedOrders.filter(w=>w.id!==wo.id&&!w.linked).map(w=><option key={w.id} value={w.id}>{w.number} · {w.unitLabel} · {w.serial} · {w.cancelled?'Cancelled':stage(w.status).label}{w.group?` (group of ${w.group.count})`:''}</option>)}</select>
-        <button disabled={busy||!linkId} onClick={()=>run(async()=>{const other=wo.relatedOrders.find(w=>w.id===Number(linkId));if(!await confirmAction(`Group ${wo.number} with ${other?.number}?${other?.group?' All tickets in that visit group will also be joined.':''}`))return;if(notesDirty)await api.woUpdate(wo.id,notes);const fresh=await api.woGroup(wo.id,Number(linkId),props.by);setLinkId('');return fresh},'Customer visit updated')}>Link existing ticket</button>
-        {wo.group&&<button disabled={busy} onClick={()=>run(async()=>{if(!await confirmAction('Remove this ticket from the customer visit group? Its repair and charges will stay intact.'))return;if(notesDirty)await api.woUpdate(wo.id,notes);return api.woUngroup(wo.id,props.by)},'Ticket removed from group')}>Remove this ticket from group</button>}</div>
-        {wo.group&&wo.relatedOrders.filter(w=>w.linked).map(w=><div key={w.id} className="row gap"><button disabled={busy||w.id===wo.id} onClick={()=>run(async()=>{if(notesDirty)await api.woUpdate(wo.id,notes);props.onOpenRelated(w.id)})}>{w.number} · {w.group?.position} of {w.group?.count}</button><span>{w.unitLabel} {w.serial&&`· S/N ${w.serial}`} · {w.cancelled?'Cancelled':stage(w.status).label}</span></div>)}
+        <button disabled={busy||!linkId} onClick={()=>run(async()=>{const other=wo.relatedOrders.find(w=>w.id===Number(linkId));if(!await confirmAction(`Group ${wo.number} with ${other?.number}?${other?.group?' All tickets in that visit group will also be joined.':''}`))return;if(notesDirty)await saveTicketNotes(wo.id,notes);const fresh=await api.woGroup(wo.id,Number(linkId),props.by);setLinkId('');return fresh},'Customer visit updated')}>Link existing ticket</button>
+        {wo.group&&<button disabled={busy} onClick={()=>run(async()=>{if(!await confirmAction('Remove this ticket from the customer visit group? Its repair and charges will stay intact.'))return;if(notesDirty)await saveTicketNotes(wo.id,notes);return api.woUngroup(wo.id,props.by)},'Ticket removed from group')}>Remove this ticket from group</button>}</div>
+        {wo.group&&wo.relatedOrders.filter(w=>w.linked).map(w=><div key={w.id} className="row gap"><button disabled={busy||w.id===wo.id} onClick={()=>run(async()=>{if(notesDirty)await saveTicketNotes(wo.id,notes);props.onOpenRelated(w.id)})}>{w.number} · {w.group?.position} of {w.group?.count}</button><span>{w.unitLabel} {w.serial&&`· S/N ${w.serial}`} · {w.cancelled?'Cancelled':stage(w.status).label}</span></div>)}
       </section>
       {addingRelated&&<NewWorkOrder initialCustomerId={wo.customerId} linkToId={wo.id} by={props.by} onCancel={()=>setAddingRelated(false)} onCreated={(created,collectFee)=>{setAddingRelated(false);if(collectFee)props.onPayAtTill(created.id,'fee');else props.onOpenRelated(created.id)}}/>}
       {/* ---------------- Stage flow ---------------- */}
@@ -265,7 +266,7 @@ export default function WorkOrderTicket(props: {
       </div>
       {msg && <div className="ok-text">{msg}</div>}
       {error && <div className="error-text">{error}</div>}
-      {!wo.cancellation&&<FeeBar wo={wo} busy={busy} onCollect={() => props.onPayAtTill(wo.id, 'fee')} onBill={()=>void run(async()=>{if(!await confirmAction(`Add the unpaid ${money(wo.feeCents)} estimate fee as a separate charge on this bill? It will be added to the repair total and will not be credited back.`))return;if(notesDirty)await api.woUpdate(wo.id,notes);return api.woBillEstimateFee(wo.id,props.by)},'Estimate fee added to bill')}/>}
+      {!wo.cancellation&&<FeeBar wo={wo} busy={busy} onCollect={() => props.onPayAtTill(wo.id, 'fee')} onBill={()=>void run(async()=>{if(!await confirmAction(`Add the unpaid ${money(wo.feeCents)} estimate fee as a separate charge on this bill? It will be added to the repair total and will not be credited back.`))return;if(notesDirty)await saveTicketNotes(wo.id,notes);return api.woBillEstimateFee(wo.id,props.by)},'Estimate fee added to bill')}/>}
       {wo.status === 'needs_estimate' && (
         <div className="info-bar">Inventory parts are taken from stock as soon as they are added to this ticket. Removing them or declining the repair returns them to stock.</div>
       )}
@@ -385,7 +386,7 @@ export default function WorkOrderTicket(props: {
           {wo.unit.category === 'mower' && (
             <label className="inline">
               Hour meter at check-in
-              <NumberCell value={wo.hoursIn ?? 0} disabled={closed} step={0.1} onSave={(h) => run(() => api.woUpdate(wo.id, { hoursIn: h }))} />
+              <NumberCell value={wo.hoursIn ?? 0} disabled={closed} step={0.1} onSave={(h) => run(() => saveTicketNotes(wo.id, { hoursIn: h }))} />
               {wo.hoursIn === null && <span className="muted small">(none recorded)</span>}
             </label>
           )}
@@ -406,7 +407,7 @@ export default function WorkOrderTicket(props: {
             <textarea className="comments" rows={2} value={notes.internalNotes} onChange={(e) => setNotes({ ...notes, internalNotes: e.target.value })} />
           </label>
           <div>
-            <button className="primary" disabled={!notesDirty || busy} onClick={() => run(() => api.woUpdate(wo.id, notes), 'Notes saved')}>
+            <button className="primary" disabled={!notesDirty || busy} onClick={() => run(() => saveTicketNotes(wo.id, notes), 'Notes saved')}>
               Save notes
             </button>
           </div>

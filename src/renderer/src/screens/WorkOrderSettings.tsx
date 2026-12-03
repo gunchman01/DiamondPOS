@@ -1,3 +1,4 @@
+import MechanicPhoneSettings from './MechanicPhoneSettings'
 import RepairIntakeSettings from './RepairIntakeSettings'
 import type {IntakeSettings} from '../../../shared/repairIntake'
 import ServiceTextSettings from './ServiceTextSettings'
@@ -107,6 +108,7 @@ export default function WorkOrderSettings({ onBack }: { onBack: () => void }) {
       </div>
       <h2>Work order settings</h2>
       <RepairIntakeSettings value={intake} onChange={setIntake} disabled={saving}/>
+      <MechanicPhoneSettings mechanics={mechanics}/>
       <ServiceTextSettings />
       <ApprovalSettings ref={approvals} disabled={saving}/>
       <div className="card form"><h3>Mechanics</h3><p className="muted">Removing a mechanic hides them from new assignments. Existing tickets and history keep their name. Adding the same name restores them.</p>

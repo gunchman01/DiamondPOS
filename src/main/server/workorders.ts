@@ -540,7 +540,7 @@ export function registerWorkOrderRoutes(app: express.Express, db: DB, readSettin
     res.json({ok:true})
   }))
   app.post('/api/workorders/mechanics/:mechanicId/remove',wrap((req,res)=>{
-    db.prepare('UPDATE mechanics SET active=0 WHERE id=?').run(Number(req.params.mechanicId))
+    db.transaction(()=>{const id=Number(req.params.mechanicId);db.prepare('UPDATE mechanics SET active=0 WHERE id=?').run(id);db.prepare("UPDATE mechanic_devices SET revoked_at=? WHERE mechanic_id=? AND revoked_at IS NULL").run(new Date().toISOString(),id)})()
     res.json({ok:true})
   }))
   app.post('/api/workorders/:id/mechanic',wrap((req,res)=>{
@@ -759,6 +759,12 @@ export function registerWorkOrderRoutes(app: express.Express, db: DB, readSettin
     wrap((req, res) => {
       const wo = need(Number(req.params.id))
       const b = (req.body ?? {}) as Record<string, unknown>
+      if(b.expectedRepairNotes===undefined&&(b.diagnosis!==undefined||b.workDone!==undefined)&&db.prepare('SELECT 1 FROM mechanic_devices d JOIN mechanics m ON m.id=d.mechanic_id WHERE d.revoked_at IS NULL AND m.active=1 AND d.expires_at>? LIMIT 1').get(new Date().toISOString()))throw new WoError(409,'Update this till before saving repair notes while mechanic phones are paired. The current version protects notes changed by another station.')
+      if(b.expectedRepairNotes!==undefined){
+        const expected=b.expectedRepairNotes as {diagnosis?:unknown;workDone?:unknown}
+        if(!expected||typeof expected.diagnosis!=='string'||typeof expected.workDone!=='string')throw new WoError(400,'Invalid notes revision')
+        if(expected.diagnosis!==wo.diagnosis||expected.workDone!==wo.workDone)throw new WoError(409,'Repair notes changed from another station or mechanic phone. Your edits are still here. Copy them, reopen the ticket and combine with the latest saved notes.')
+      }
       const txt = (k: string, cur: string) => {if(k==='problem'){const text=b[k]===undefined?cur:String(b[k]??'');if(text.length>100000)throw new WoError(400,'Reported issue must be at most 100,000 characters');return withLatestIntakeIssue(db,wo.id,text)}return b[k]===undefined?cur:String(b[k]??'').slice(0,8000)}
       let hoursIn = wo.hoursIn
       if (b.hoursIn !== undefined) {

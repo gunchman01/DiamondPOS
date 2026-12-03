@@ -31,3 +31,7 @@ The guide is src/renderer/src/help/HOW_TO.md, opened from the Operations tile th
 Content checks cover unique guide anchors, numbered procedures, retained context-help targets, live-server placeholder substitution and task discoverability. Typecheck/build validate the new route and raw Markdown imports. Existing regressions are run. Physical Windows walkthroughs/printer/terminal/QuickBooks/website actions were not performed for this documentation change.
 
 When a screen, label or workflow changes, update the corresponding guide and reference section, then rerun the content checks. Retain historical snapshots/data rules in operational instructions.
+
+
+## v0.3.85 addition
+Added mechanic-phone procedure (47 total topics). Sources: mechanicMobile.ts, mechanicPage.ts, MechanicPhoneSettings.tsx, shared/mechanicMobile.ts and counter note revision checks in workorders.ts/WorkOrderTicket.tsx. Actual device keyboard dictation/visual behavior remains to verify at the store.

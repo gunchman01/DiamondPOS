@@ -1067,3 +1067,14 @@ When selecting a customer in Make a Sale, payment on account, or new repair chec
 
 
 v0.3.83 fixes customer editor layering: sale controls remain behind the editor and cannot cover its fields. The contact reminder keeps the editor and kiosk waiting window in front of the sale/account window.
+
+
+## Mechanic phones and dictated repair notes (v0.3.85)
+
+Update Store Server first, then tills (additive schema48). Open **Work Orders → Work order settings → Mechanic phone access**, select an active mechanic and create a one-use code. On the phone, connected to store Wi-Fi, open the displayed /mechanic address, enter a phone name and code, then Connect phone. Codes expire after ten minutes. Phones are paired for up to 90 days and can be revoked individually; removing a mechanic revokes their phones.
+
+Search the phone page for an assigned or unassigned open job by WO number, customer, model or serial. Open the ticket, tap Diagnosis or Work performed and use the phone keyboard microphone. Review and **Save repair notes**. The phone does not record audio or require an app transcription key. Keyboard dictation availability/services depend on the device. Type normally if unavailable.
+
+Saved notes appear on the same work order in POS. Unsaved text remains on screen if a save fails or conflicts with another station. Copy it before reloading saved notes and combining changes. Back/reload warns before discarding edits. Only diagnosis and work performed are editable from the phone: no stage, stock, charge, payment, address/email, internal-note or store-setting access. Closed/cancelled jobs cannot be edited; jobs assigned to another mechanic must be reassigned at POS.
+
+Use **Remove phone access** at POS or Disconnect this phone on the list to revoke credentials. Access requires the Store Server and local network; the public website is not involved. Updated counter clients use note conflict checks too; older tills must update before writing repair notes while phones are paired. For the complete procedure open **Home → Operations → How To**, then search mechanic phone.

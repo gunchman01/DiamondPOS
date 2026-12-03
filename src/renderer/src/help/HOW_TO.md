@@ -458,6 +458,25 @@ For a new installation, follow Set up the Store Server, Connect another till, Co
 
 **Important:** the receiving notice does not automatically change the stage. The app blocks moving onto the bench while required parts are still flagged short. Do not use a stage change as a substitute for receiving the actual delivered inventory.
 
+## Open and dictate repair notes from a mechanic phone
+
+**Before starting:** update the Store Server and tills to v0.3.85 or later. Keep the server running and connect the phone to store Wi-Fi.
+
+1. On the POS open **Work Orders → Work order settings → Mechanic phone access**. Add the mechanic under Mechanics first if needed.
+2. Open the displayed **http://server-address:4580/mechanic** address in the phone browser. Use the actual Store Server address shown, not localhost or the public store website.
+3. In POS choose the mechanic and click **Create phone pairing code**. On the phone enter that one-use code and a recognizable phone name, then **Connect phone**. The code expires after ten minutes; generating another code for that mechanic replaces the prior pending code.
+4. On the phone search by WO number (for example WO-000123), customer name, model or serial. The list shows up to 100 open jobs assigned to that mechanic or unassigned. Ask the counter to reassign a job held by another mechanic.
+5. Open the ticket and read the reported issue, unit, serial and stage.
+6. Tap **What's wrong / Diagnosis**. Use the microphone on the phone's keyboard to dictate what you found. Tap **What I did / Work performed** to describe the repair.
+7. Review spelling, part numbers and accuracy, then tap **Save repair notes**. Nothing is saved automatically while speaking. No audio is captured or stored by DiamondPOS; dictation uses the phone/keyboard's settings and services.
+8. Wait for **Repair notes saved to the POS**. Reopen/refresh the ticket in POS to see the saved notes; clean open tickets also refresh periodically.
+9. If another station changed the notes, your unsaved text remains on the phone. Copy the edits you want, choose **Reload saved notes** and combine with the current version before saving. Reload/Back warns before discarding unsaved changes.
+10. Finish parts, labor, stage changes and checkout in POS. Phone access does not expose payment settings, prices or the full customer record, and cannot edit closed/cancelled repairs.
+
+**If the keyboard has no microphone:** enable dictation in the phone/keyboard settings or type normally. Availability and whether dictation needs internet depend on the phone. There is no separate transcription API key or browser microphone button in DiamondPOS.
+
+**Remove access:** use **Remove phone access** in Work Order Settings or **Disconnect this phone** on the phone's work-order list. Removing a mechanic revokes their phones, even if the mechanic is later reactivated. Pairing lasts up to 90 days; pair again after expiry. Use this on the store network, not by exposing the POS port to the public internet. Update every till for the counter-side conflict checks; older tills must update before saving repair notes while mechanic phones are active.
+
 ## Finish the repair, notify the customer and check out
 
 1. On the ticket, enter the actual work done, final parts and labor. Save notes and review the final amount/fee credit.

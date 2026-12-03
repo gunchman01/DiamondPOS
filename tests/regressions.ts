@@ -1,3 +1,4 @@
+import {testMechanicMobile} from './mechanic-mobile'
 import {testHelpGuides} from './help-guides'
 import {testStaffIntake} from './staff-intake'
 import {testWorkOrderTiming} from './work-order-timing'
@@ -173,7 +174,7 @@ async function main() {
   db.close()
   db = openDatabase(file)
   check('v21 upgrade backs up first and disables the changed QuickBooks format', () => {
-    assert.equal(db.prepare('SELECT MAX(version) AS v FROM schema_migrations').get().v, 47)
+    assert.equal(db.prepare('SELECT MAX(version) AS v FROM schema_migrations').get().v, 48)
     assert.equal(getQbConfig(db).enabled, false)
     assert.ok(fs.readdirSync(path.join(dir, 'backups')).some((n) => n.startsWith('store-before-v22')))
   })
@@ -800,6 +801,7 @@ async function main() {
   await testRepairIntake(check,dir)
   await testStaffIntake(check,dir)
   testHelpGuides(check)
+  await testMechanicMobile(check,dir)
   await testWorkOrderCancellation(check,dir)
   await testWorkOrderTiming(check,dir)
   console.log(`\n${checks} regression checks passed.`)

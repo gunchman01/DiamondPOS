@@ -2,7 +2,7 @@
 
 > **For Claude / anyone picking this up:** read this file first. It records how the project is set up, what's done, and what's next. Keep it updated at the end of each work session.
 
-_Last updated: 2 December 2026 (In Shop duration stops at pickup)_
+_Last updated: 3 December 2026 (paired mechanic phones)_
 
 ---
 
@@ -70,6 +70,15 @@ git tag vX.Y.Z-beta.1 && git push origin vX.Y.Z-beta.1   # beta (pre-release)
 ---
 
 ## Progress log
+
+### 3 December 2026 — v0.3.85 mechanic phone notes
+
+Added /mechanic local responsive browser page and separately scoped bearer-token endpoints. Staff pairs active mechanics via Work Order Settings with a 10-minute one-use code, phone name and 90-day credential. Only token hashes persist (new additive schema48); staff list/revoke, phone disconnect and mechanic removal revoke access. Removal remains revoked after mechanic reactivation. The phone reads assigned/unassigned jobs' limited identity/unit/stage/reported issue and edits only diagnosis/work performed; no customer contact/financial/internal-note payloads. Dictation is the OS keyboard microphone, not Web Speech/audio capture or an API service. No photos/stage edits added.
+
+Phone note saves use original diagnosis/work-performed baselines and an attributed history entry; identical retries do not add history twice. Unsent text remains in the page on conflicts/network failures and discard is confirmed. Updated WorkOrderTicket saves carry expected repair-note values; while active phones exist, legacy clients without a repair-note baseline must update before writing those fields. Preserves all other ticket/stock/payment state. Closed/cancelled and other-mechanic jobs are blocked. Public page/API has no-store, same-origin checks, CSP/framing restrictions and pairing attempt limits. Pairing administration still uses normal staff API authorization.
+
+Update server first then all tills, open Work order settings → Mechanic phone access, choose mechanic, create code and enter it at the displayed local address. No public website/PHP, new SMTP/SMS or transcription keys. Schema48 migration is backed up by the existing migrator; min client70 stays unchanged because the schema is additive and older notes writers are guarded at the endpoint. Automated coverage uses real SQLite/API fixtures and the browser-script VM. Physical mobile visual/dictation check pending: installed Chromium launcher has no underlying binary, so attempted headless visual test could not run.
+
 
 ### 2 December 2026 — v0.3.84 Operations How To
 
@@ -815,6 +824,9 @@ Store setup: **QuickBooks Enterprise Gold (latest)** on the same network; QuickB
 ---
 
 ## Next up (backlog, in rough priority order)
+
+- Verify85 on real Android/iPhone over store Wi-Fi: pair, search WO, dictate both fields with keyboard microphone, review/save, confirm POS refresh/print, revoke, test conflict with counter edits. Confirm phone can reach the server address and does not access payments/settings.
+
 
 - Verify84 Operations → How To on the store display; search, topic navigation, actual server kiosk address and key retail/repair training walkthroughs. Maintain guide wording when workflows change.
 

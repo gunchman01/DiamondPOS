@@ -1,5 +1,5 @@
-DiamondPOS v0.3.84
-Baseline 6a8d792bfe1217981ffe1f99511ecd369088427d
+DiamondPOS v0.3.85
+Baseline e7689ebefc3ee958a7e390d1568b903b7b08b600
 
 CHANGED-FILES.txt
 CHANGELOG.md
@@ -10,12 +10,17 @@ docs/HOW_TO_REVIEW.md
 docs/PROJECT_NOTES.md
 package-lock.json
 package.json
-src/renderer/src/App.tsx
+src/main/server/index.ts
+src/main/server/mechanicMobile.ts
+src/main/server/mechanicPage.ts
+src/main/server/migrations.ts
+src/main/server/workorders.ts
+src/renderer/src/api.ts
 src/renderer/src/help/HOW_TO.md
 src/renderer/src/help/USER_MANUAL.md
-src/renderer/src/help/content.ts
-src/renderer/src/menus.ts
-src/renderer/src/screens/Help.tsx
-src/renderer/src/screens/Home.tsx
-tests/help-guides.ts
+src/renderer/src/screens/MechanicPhoneSettings.tsx
+src/renderer/src/screens/WorkOrderSettings.tsx
+src/renderer/src/screens/WorkOrderTicket.tsx
+src/shared/mechanicMobile.ts
+tests/mechanic-mobile.ts
 tests/regressions.ts

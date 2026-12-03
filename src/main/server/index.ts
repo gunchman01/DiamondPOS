@@ -1,3 +1,4 @@
+import {registerMechanicMobile} from './mechanicMobile'
 import {registerWarrantyRoutes} from './warranty'
 import {warrantySaleLines,warrantyPrices} from '../../shared/warranty'
 import {lookupProduct,ProductLookupError} from './productLookup'
@@ -184,6 +185,12 @@ export function createApp(db: DB, opts: ServerOptions): express.Express {
   const app = express()
   // The QuickBooks Web Connector sends SOAP (XML), not JSON
   app.use('/qbwc', express.text({ type: () => true, limit: '20mb' }))
+  app.use('/mechanic',express.json({limit:'160kb'}),(req,res,next)=>{
+    res.setHeader('Cache-Control','no-store')
+    const origin=req.header('Origin')
+    if(origin){try{if(new URL(origin).host!==req.header('Host'))return res.status(403).json({error:'Open the mechanic page directly from the Store Server.'})}catch{return res.status(403).json({error:'Invalid request origin.'})}}
+    next()
+  })
   app.use(express.json({ limit: '60mb' })) // large enough for bulk item / customer imports
 
   // Allow the UI (loaded from a local file) to call this server
@@ -364,6 +371,7 @@ export function createApp(db: DB, opts: ServerOptions): express.Express {
   })
 
   // ----- Customer kiosk (iPad): /kiosk page + /api/kiosks… --------------------
+  registerMechanicMobile(app,db)
   registerKioskRoutes(app, db, readSettings)
 
   // ----- QuickBooks Desktop (Web Connector) --------------------------------

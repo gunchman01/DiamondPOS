@@ -14,6 +14,12 @@ How to write a section (newest at the top):
 
 ---
 
+## v0.3.85 - 3 Dec 2026
+> Update the Store Server PC first, then all tills.
+- New mechanic phone page: pair from Work Order Settings, search assigned/unassigned work orders and edit diagnosis/work performed using the phone keyboard microphone or typing. Review and save back to the same ticket.
+- Limited phone access has one-use pairing codes, expiry and revoke controls; no payment, charge or settings access. Save conflicts preserve unsaved text instead of overwriting another station's repair notes.
+- Added a step-by-step mechanic-phone guide under Operations → How To.
+
 ## v0.3.84 - 2 Dec 2026
 - New Home → Operations → How To button opens 46 searchable step-by-step topics, from server/till setup and printer configuration through retail checkout and the complete repair workflow. Includes accounts, warranty, receiving, QuickBooks, backups, marketing, closeout and troubleshooting.
 - Corrected older Help instructions about held-stock reservations, available End of Day/Held Receipts screens and the On the Bench stage.
