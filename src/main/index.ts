@@ -138,6 +138,12 @@ function bootInfo(): BootInfo {
 }
 
 function registerIpc(): void {
+  ipcMain.handle('backup:choose-copy-folder',async()=>{
+    if(config.mode!=='server')throw Error('Browse for the folder on the Store Server computer.')
+    if(!mainWindow||mainWindow.isDestroyed())return null
+    const result=await dialog.showOpenDialog(mainWindow,{title:'Choose an additional backup folder (Google Drive or another synced folder)',properties:['openDirectory','createDirectory']})
+    return result.canceled?null:result.filePaths[0]??null
+  })
   ipcMain.handle('app:restore-focus',()=>{if(!shutdown.closing&&mainWindow&&!mainWindow.isDestroyed()){mainWindow.blur();mainWindow.focus();mainWindow.webContents.focus();logDiagnostic('focus-restored')}})
   ipcMain.handle('app:open-diagnostics',async()=>{const directory=diagnosticsDirectory();if(directory){await flushDiagnostics();await shell.openPath(directory)}})
   ipcMain.handle('config:get', () => bootInfo())

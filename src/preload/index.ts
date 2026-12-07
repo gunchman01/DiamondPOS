@@ -7,6 +7,7 @@ import { contextBridge, ipcRenderer } from 'electron'
 import type { PosBridge, UpdateEvent } from '../shared/types'
 
 const api: PosBridge = {
+  chooseBackupCopyFolder:()=>ipcRenderer.invoke('backup:choose-copy-folder'),
   restoreFocus:()=>ipcRenderer.invoke('app:restore-focus'),
   openDiagnostics:()=>ipcRenderer.invoke('app:open-diagnostics'),
   onClosing:(cb)=>{const listener=()=>cb();ipcRenderer.on('app:closing',listener);return()=>ipcRenderer.removeListener('app:closing',listener)},

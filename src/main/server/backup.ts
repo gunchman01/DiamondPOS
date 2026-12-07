@@ -1,3 +1,6 @@
+import crypto from 'node:crypto'
+import {copyDestination,testCopyDestination,publishBackupCopy} from './backupCopy'
+import type {BackupCopyStatus} from '../../shared/backups'
 import { logDiagnostic } from '../lifecycle/diagnostics'
 import { verifySnapshot } from '../verifySnapshot'
 import fs from 'fs'
@@ -37,6 +40,14 @@ export function createBackupManager(db: DB, directory: string) {
   let inFlight: Promise<string> | null = null
   let cleanupError: string | null = null
   let cancellation:AbortController|null=null
+  function storeId(){let id=readSetting<string>(db,'backup_copy_store_id');if(!id||!/^[a-f0-9-]{36}$/.test(id)){id=crypto.randomUUID();writeSetting(db,'backup_copy_store_id',id)}return id}
+  function destination(value:unknown){const v=validateBackupSettings(value);return v.copyDirectory?copyDestination(v.copyDirectory,storeId()):null}
+  function copyStatus():BackupCopyStatus|null{
+    let target:string|null;try{target=destination(backupSettings(db))}catch(e){return {directory:backupSettings(db).copyDirectory??'',lastVerifiedAt:null,lastAttemptAt:null,lastFile:null,error:(e as Error).message,cleanupError:null}}if(!target)return null
+    const old=readSetting<BackupCopyStatus>(db,'backup_copy_status')
+    return old?.directory===target?old:{directory:target,lastVerifiedAt:null,lastAttemptAt:null,lastFile:null,error:null,cleanupError:null}
+  }
+
   function schedule() {
     if (timer) clearTimeout(timer)
     timer = null; nextBackupAt = null
@@ -51,6 +62,8 @@ export function createBackupManager(db: DB, directory: string) {
     if (inFlight) return inFlight
     if (timer) clearTimeout(timer)
     timer = null; nextBackupAt = null
+    let copyFolder:string|null=null
+    try{copyFolder=destination(backupSettings(db))}catch(e){writeSetting(db,'backup_copy_status',{directory:backupSettings(db).copyDirectory,lastVerifiedAt:null,lastAttemptAt:new Date().toISOString(),lastFile:null,error:(e as Error).message,cleanupError:null})}
     cancellation=new AbortController()
     recordBackup(db, 'started')
     inFlight = (async () => {
@@ -61,6 +74,16 @@ export function createBackupManager(db: DB, directory: string) {
         cleanupError = null
         try { await pruneScheduledBackups(directory, backupSettings(db).keepCount, file) }
         catch (error) { cleanupError = (error as Error).message; console.error('[backup] Retention cleanup failed:', error) }
+        if(copyFolder){
+          const previous=readSetting<BackupCopyStatus>(db,'backup_copy_status')
+          let state:BackupCopyStatus=previous?.directory===copyFolder?{...previous,lastAttemptAt:new Date().toISOString(),cleanupError:null}:{directory:copyFolder,lastVerifiedAt:null,lastAttemptAt:new Date().toISOString(),lastFile:null,error:null,cleanupError:null}
+          try{
+            const copied=await publishBackupCopy(file,copyFolder,cancellation!.signal)
+            state={...state,lastVerifiedAt:new Date().toISOString(),lastFile:copied,error:null}
+            try{await pruneScheduledBackups(copyFolder,backupSettings(db).keepCount,copied)}catch(e){state.cleanupError=(e as Error).message}
+          }catch(e){state.error=(e as Error).message}
+          writeSetting(db,'backup_copy_status',state)
+        }
         console.info(`[backup] Verified backup: ${file}`)
         return file
       } catch (error) {
@@ -73,10 +96,17 @@ export function createBackupManager(db: DB, directory: string) {
   }
   return {
     run,
-    liveStatus() { return {...backupStatus(db),running:!!inFlight,nextBackupAt,schedulerRunning:active} },
+    liveStatus() { return {...backupStatus(db),copy:copyStatus(),running:!!inFlight,nextBackupAt,schedulerRunning:active} },
     start() { if (active || closed) return; active = true; void run().catch(() => {}) },
     async stop(cancel=false) { active = false; closed = true;if(cancel)cancellation?.abort(); if (timer) clearTimeout(timer); timer = null; nextBackupAt = null; await inFlight?.catch(() => {}) },
-    save(value: unknown) { const settings = validateBackupSettings(value); writeSetting(db, 'backup_settings', settings); schedule(); return settings },
+    async testDestination(value:unknown){const target=destination(value);if(target)await testCopyDestination(target);return target},
+    save(value: unknown) {
+      const input=value as BackupSettings
+      const settings = validateBackupSettings(input?.copyDirectory===undefined?{...input,...(backupSettings(db).copyDirectory!==undefined?{copyDirectory:backupSettings(db).copyDirectory}:{})}:input)
+      if(inFlight&&(settings.copyDirectory??'')!==(backupSettings(db).copyDirectory??''))throw Error('Wait for the current backup to finish before changing its copy folder.')
+      destination(settings)
+      writeSetting(db, 'backup_settings', settings); schedule(); return settings
+    },
     async overview(): Promise<BackupOverview> {
       let totalBytes = 0, fileCount = 0, managedCount = 0, protectedCount = 0
       const entries = await fs.promises.readdir(directory, { withFileTypes: true }).catch((e: NodeJS.ErrnoException) => { if (e.code === 'ENOENT') return []; throw e })
@@ -84,7 +114,7 @@ export function createBackupManager(db: DB, directory: string) {
         try { totalBytes += (await fs.promises.stat(path.join(directory, f.name))).size; fileCount++; if (managedName.test(f.name)) managedCount++; else protectedCount++ }
         catch (error) { if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error }
       }
-      return { settings: backupSettings(db), status: { ...backupStatus(db), running: !!inFlight }, directory,
+      return { copy:copyStatus(), settings: backupSettings(db), status: { ...backupStatus(db), running: !!inFlight }, directory,
         nextBackupAt, schedulerRunning: active, totalBytes, fileCount, managedCount, protectedCount, cleanupError,
         lastFile: readSetting<string>(db, 'backup_last_file') }
     }
@@ -105,9 +135,14 @@ export function startBackupScheduler(db: DB, directory: string): (cancel?:boolea
 export function registerBackupRoutes(app: express.Express, db: DB, directory: string) {
   const manager = getBackupManager(db, directory)
   app.get('/api/backups', (_req, res, next) => { void manager.overview().then((v) => res.json(v)).catch(next) })
-  app.put('/api/backups/settings', (req, res, next) => {
-    try { manager.save(req.body) } catch (error) { res.status(400).json({ error: (error as Error).message }); return }
-    void manager.overview().then((v) => res.json(v)).catch(next)
+  app.post('/api/backups/test-destination',(req,res)=>{void manager.testDestination({...backupSettings(db),copyDirectory:req.body?.copyDirectory}).then(directory=>res.json({directory})).catch(e=>res.status(400).json({error:(e as Error).message}))})
+  app.put('/api/backups/settings', (req, res) => {
+    void (async()=>{
+      validateBackupSettings(req.body)
+      if(req.body.copyDirectory!==undefined&&req.body.copyDirectory!==(backupSettings(db).copyDirectory??''))await manager.testDestination(req.body)
+      manager.save(req.body)
+      return manager.overview()
+    })().then(v=>res.json(v)).catch(e=>res.status(400).json({error:(e as Error).message}))
   })
   app.post('/api/backups/run', (_req, res) => { void manager.run().then(() => manager.overview()).then((v) => res.json(v)).catch((e) => res.status(500).json({ error: (e as Error).message })) })
 }

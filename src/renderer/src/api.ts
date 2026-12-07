@@ -103,6 +103,7 @@ export const api = {
   endOfDayCloseouts: (date:string) => request<EndOfDayCloseout[]>('GET','/api/end-of-day/closeouts?date='+encodeURIComponent(date)),
   saveEndOfDay: (body:EndOfDayCloseRequest) => request<EndOfDayCloseout>('POST','/api/end-of-day/closeouts',body),
   backups: () => request<BackupOverview>('GET', '/api/backups', undefined, undefined, undefined, 60000),
+  testBackupDestination:(copyDirectory:string)=>request<{directory:string|null}>('POST','/api/backups/test-destination',{copyDirectory},undefined,undefined,60000),
   saveBackupSettings: (settings: BackupSettings) => request<BackupOverview>('PUT', '/api/backups/settings', settings, undefined, undefined, 60000),
   runBackup: () => request<BackupOverview>('POST', '/api/backups/run', {}, undefined, undefined, 180000),
   accountSyncStatus: () => request<{kind:string;customerId:number;customerName:string;reference:string;status:string;error:string|null;date:string}[]>('GET','/api/accounts/sync-status'),

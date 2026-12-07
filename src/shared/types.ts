@@ -427,6 +427,7 @@ export type UpdateEvent =
 
 /** Functions the preload script exposes to the UI as window.pos */
 export interface PosBridge {
+  chooseBackupCopyFolder():Promise<string|null>
   restoreFocus():Promise<void>
   openDiagnostics():Promise<void>
   onClosing(cb:()=>void):()=>void

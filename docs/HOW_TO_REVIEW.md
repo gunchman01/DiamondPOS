@@ -35,3 +35,7 @@ When a screen, label or workflow changes, update the corresponding guide and ref
 
 ## v0.3.85 addition
 Added mechanic-phone procedure (47 total topics). Sources: mechanicMobile.ts, mechanicPage.ts, MechanicPhoneSettings.tsx, shared/mechanicMobile.ts and counter note revision checks in workorders.ts/WorkOrderTicket.tsx. Actual device keyboard dictation/visual behavior remains to verify at the store.
+
+
+## v0.3.86 addition
+Added synced-folder backup procedure (48 topics). Reviewed backup.ts, backupCopy.ts, BackupSettings.tsx, HomeStatus.tsx and server-only folder-picker IPC. Google Drive Stream/Mirror behavior checked against https://support.google.com/drive/answer/13401938 . Actual Windows folder picker/provider upload remains untested here; copy tests use local fixture directories and injected failures.

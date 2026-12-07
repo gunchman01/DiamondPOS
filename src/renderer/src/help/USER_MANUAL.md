@@ -587,7 +587,7 @@ Scheduled, startup and Back Up Now files use the generated **store-auto-…db** 
 
 **store-before-v…db** snapshots taken before database migrations, partial files, differently named files, subdirectories and symlinks are excluded from automated cleanup. These can keep the folder larger than the recent-copy count suggests. The page reports other files separately; do not delete them blindly. A cleanup permission error is displayed separately: the new backup is still good, and cleanup retries after the next verified snapshot.
 
-The folder remains `%APPDATA%\DiamondPOS\data\backups` on the server PC (the actual path is displayed). Snapshots use SQLite's online backup API, include committed WAL contents, and are converted to a standalone database before verification/publication. Verification does not modify the live database. Copies are local: separately arrange copying completed backups to another drive or off the PC. This page does not set up off-site copying, a tiered daily/weekly archive, automatic restore or a custom backup folder.
+The folder remains `%APPDATA%\DiamondPOS\data\backups` on the server PC (the actual path is displayed). Snapshots use SQLite's online backup API, include committed WAL contents, and are converted to a standalone database before verification/publication. Verification does not modify the live database. The primary verified backups remain local. As of v0.3.86, Settings → Backups can additionally copy completed backups to a chosen server-side folder, including one synchronized by Google Drive/another provider. It does not move the live database, configure provider uploading, build a tiered daily/weekly archive or restore a database.
 
 
 ## Sale date and time (v0.3.41)
@@ -1078,3 +1078,14 @@ Search the phone page for an assigned or unassigned open job by WO number, custo
 Saved notes appear on the same work order in POS. Unsaved text remains on screen if a save fails or conflicts with another station. Copy it before reloading saved notes and combining changes. Back/reload warns before discarding edits. Only diagnosis and work performed are editable from the phone: no stage, stock, charge, payment, address/email, internal-note or store-setting access. Closed/cancelled jobs cannot be edited; jobs assigned to another mechanic must be reassigned at POS.
 
 Use **Remove phone access** at POS or Disconnect this phone on the list to revoke credentials. Access requires the Store Server and local network; the public website is not involved. Updated counter clients use note conflict checks too; older tills must update before writing repair notes while phones are paired. For the complete procedure open **Home → Operations → How To**, then search mechanic phone.
+
+
+## Backup copies to a synced folder (v0.3.86)
+
+Under **Settings → Backups**, choose an optional **Additional backup folder**. On the Store Server use Browse; from a till enter the full server path. Test folder, Save backup settings, then Back Up Now. A separate store-specific subfolder is created underneath your selected folder. Leave the path blank and save to disable extra copies without deleting existing files.
+
+Local verified backups always continue. Only a completed integrity-checked snapshot is copied, checksum-compared and published as .db in the additional folder. A failed copy leaves the local backup good and preserves the previous copied success time. Home and Backup Settings report copy errors separately. Startup, scheduled and Back Up Now snapshots all use the saved setting; older tills changing frequency/retention do not silently clear the destination.
+
+Retention applies independently to this store's completed files in both locations after success. Changing the folder does not move/delete/backfill old files; the next successful backup creates the first copy in the new location. Manual, partial and migration files are not pruned. Pre-migration snapshots remain in the local migration backup folder; this feature copies scheduled/startup/Back Up Now snapshots only.
+
+Install the sync application on the Store Server and select a locally available synced folder. DiamondPOS verifies writing/copying files, not internet upload or cloud account health. Confirm online availability in your provider app/account. Do not use the live database file as the synced backup. For detailed steps open Operations → How To and search Google Drive.

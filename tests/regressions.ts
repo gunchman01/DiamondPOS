@@ -1,3 +1,4 @@
+import {testBackupCopy} from './backup-copy'
 import {testMechanicMobile} from './mechanic-mobile'
 import {testHelpGuides} from './help-guides'
 import {testStaffIntake} from './staff-intake'
@@ -115,6 +116,7 @@ async function main() {
   await testEndOfDay(check, dir)
   await testSaleDates(check, dir)
   await testBackupSettings(check, dir)
+  await testBackupCopy(check,dir)
   await testItemTools(check, dir)
   check('quantity typing accepts explicit signs and rejects blank, decimal and scanner-like input', () => {
     assert.equal(parseQuantity(' +3 '), 3)

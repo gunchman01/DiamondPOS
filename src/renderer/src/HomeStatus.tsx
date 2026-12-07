@@ -53,7 +53,7 @@ export default function HomeStatus({ onQuickBooks, onReports }: { onQuickBooks: 
       {qb?.error && <div className="error-text small" title={qb.error}>{qb.error}</div>}
       {unavailable && <div className="muted small">{status ? 'Showing last received history.' : 'Update the Store Server first if this is a new installation.'}</div>}
     </article>
-    <article className={`home-status-card ${unavailable ? 'unknown' : backup?.error || staleBackup ? 'attention' : ''}`}>
+    <article className={`home-status-card ${unavailable ? 'unknown' : backup?.error || backup?.copy?.error || backup?.copy?.cleanupError || staleBackup ? 'attention' : ''}`}>
       <h3 className="home-status-heading">Database backup</h3>
       <div className="home-status-state">{unavailable ? 'Status unavailable' : backup?.error ? 'Last backup failed' : backup?.running ? 'Backup in progress' : backup?.schedulerRunning===false ? 'Backup schedule not running' : staleBackup ? 'Backup overdue' : backup?.lastVerifiedAt ? 'Verified backup available' : 'Waiting for first verified backup'}</div>
       <div>Last verified backup <b>{timestamp(backup?.lastVerifiedAt)}</b></div>
@@ -61,6 +61,7 @@ export default function HomeStatus({ onQuickBooks, onReports }: { onQuickBooks: 
       {backup?.lastFailureAt && backup.error && <div className="small muted">Failed: {timestamp(backup.lastFailureAt)}</div>}
       <div>Next scheduled backup <b>{backup?.running?'After the current backup finishes':backup?.nextBackupAt?timestamp(backup.nextBackupAt):backup?.schedulerRunning===false?'Not scheduled':'Not available'}</b></div>
       <div className="muted small">{backupFrequency(backup?.intervalMinutes)} while the server runs · stored on the server PC</div>
+      {backup?.copy&&<div className={backup.copy.error?'error-text small':'muted small'}>Additional folder copy: {backup.copy.error?'Failed — check Backup Settings':backup.copy.lastVerifiedAt?timestamp(backup.copy.lastVerifiedAt):'Not verified yet'}. Online upload is checked in your sync app.{backup.copy.cleanupError&&' Retention cleanup needs attention.'}</div>}
       {unavailable&&<div className="muted small">{status?'Showing last received backup history and schedule.':'Waiting for server backup status.'}</div>}
     </article>
     <article className={`home-status-card ${reachable === false ? 'attention' : ''}`}>

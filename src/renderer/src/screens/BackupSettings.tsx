@@ -8,24 +8,26 @@ export default function BackupSettings() {
   const [data, setData] = useState<BackupOverview | null>(null)
   const [interval, setIntervalMinutes] = useState(60)
   const [keep, setKeep] = useState('12')
+  const [copyDirectory,setCopyDirectory]=useState(''),[isServer,setIsServer]=useState(false)
+  useEffect(()=>{window.pos.getBootInfo().then(b=>setIsServer(b.config.mode==='server')).catch(()=>{})},[])
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
   useEffect(() => {
     let closed = false
-    api.backups().then((v) => { if (!closed) { setData(v); setIntervalMinutes(v.settings.intervalMinutes); setKeep(String(v.settings.keepCount)) } }).catch((e) => { if (!closed) setError(e.message) })
+    api.backups().then((v) => { if (!closed) { setData(v); setIntervalMinutes(v.settings.intervalMinutes); setKeep(String(v.settings.keepCount));setCopyDirectory(v.settings.copyDirectory??'') } }).catch((e) => { if (!closed) setError(e.message) })
     const timer = window.setInterval(() => { api.backups().then((v) => { if (!closed) setData(v) }).catch((e) => { if (!closed) setError(e.message) }) }, 15000)
     return () => { closed = true; window.clearInterval(timer) }
   }, [])
   async function save() {
     if (!/^\d+$/.test(keep) || Number(keep) < 1 || Number(keep) > 365) { setError('Keep between 1 and 365 recent backups.'); return }
     setBusy(true); setError(''); setMessage('')
-    try { setData(await api.saveBackupSettings({ intervalMinutes: interval, keepCount: Number(keep) })); setMessage('Backup settings saved on the Store Server. The next backup uses this schedule. Retention is applied after the next successful backup.') }
+    try { const saved=await api.saveBackupSettings({ intervalMinutes: interval, keepCount: Number(keep),copyDirectory });setData(saved);setCopyDirectory(saved.settings.copyDirectory??''); setMessage('Backup settings saved on the Store Server. The next backup uses this schedule. Retention is applied after the next successful backup.') }
     catch(e) { setError((e as Error).message) } finally { setBusy(false) }
   }
   async function run() {
     setBusy(true); setError(''); setMessage('')
-    try { const result = await api.runBackup(); setData(result); setMessage(result.cleanupError ? 'Backup verified; review the cleanup warning below.' : 'Backup completed and verified. Retention cleanup finished.') }
+    try { const result = await api.runBackup(); setData(result); setMessage(result.copy?.error?'Local backup verified, but the additional folder copy failed. Review the copy status below.':result.copy?.cleanupError||result.cleanupError?'Backup verified; review the cleanup warning below.':result.copy?'Local backup and additional folder copy verified. Check your sync app for online upload status.':'Backup completed and verified. Retention cleanup finished.') }
     catch(e) { setError(`${(e as Error).message} If the request timed out, check status before trying again; the server may still be working.`) }
     finally { setBusy(false) }
   }
@@ -42,6 +44,12 @@ export default function BackupSettings() {
         <button className="primary" disabled={busy} onClick={save}>Save backup settings</button>
         <button disabled={busy || data.status.running} onClick={run}>{busy || data.status.running ? 'Working…' : 'Back Up Now'}</button>
       </div>
+      <section className="card form"><h3>Additional backup folder · Google Drive or other storage</h3>
+        <label>Folder path on the Store Server (optional)<input value={copyDirectory} disabled={busy} onChange={e=>setCopyDirectory(e.target.value)} placeholder="Choose a synced folder, or leave blank for local backups only"/></label>
+        <div className="row gap"><button disabled={busy||!isServer} onClick={async()=>{setError('');try{const folder=await window.pos.chooseBackupCopyFolder();if(folder)setCopyDirectory(folder)}catch(e){setError((e as Error).message)}}}>Browse on Store Server…</button><button disabled={busy||!copyDirectory.trim()} onClick={async()=>{setBusy(true);setError('');setMessage('');try{const r=await api.testBackupDestination(copyDirectory);setMessage('Folder write test passed: '+r.directory+'. Click Save backup settings to use it.')}catch(e){setError((e as Error).message)}finally{setBusy(false)}}}>Test folder</button><button disabled={busy||!copyDirectory} onClick={()=>setCopyDirectory('')}>Clear folder</button></div>
+        <p className="small muted">Install your sync app on the Store Server and choose a folder it keeps locally available. Browse is only available on that PC; from a till, enter the server's full folder path. Click Save backup settings, then Back Up Now to verify. The app creates a separate DiamondPOS store subfolder and keeps the same number of recent copies there. Old folders/copies are not moved or deleted when you change this setting.</p>
+        <p className="small muted">Local verified backups continue even if this copy fails. DiamondPOS verifies the file copy, not its online upload; check Google Drive/your sync app to confirm cloud synchronization. Sync completed backups, not the live store database.</p>
+      </section>
       <p className="small muted">Retention counts scheduled, startup and Back Up Now copies together. Older copies are removed only after a new snapshot passes SQLite verification. Changing retention does not immediately delete files. Pre-migration backups (store-before-v…) and other files are never removed by this cleanup.</p>
       <h3>Server backup status</h3>
       <dl className="backup-details">
@@ -57,7 +65,8 @@ export default function BackupSettings() {
       </dl>
       {data.status.error && <p className="error-text">Last backup failure ({when(data.status.lastFailureAt)}): {data.status.error}. The previous verified backup time is retained.</p>}
       {data.cleanupError && <p className="error-text">Backup succeeded, but older files could not all be removed: {data.cleanupError}</p>}
-      <p className="muted">These copies are stored on the server. Keep a separate copy on another drive or off the PC for drive-failure protection. This page does not configure an off-site copy or restore a database.</p>
+      {data.copy&&<section className="card"><h3>Additional folder copy status</h3><dl className="backup-details"><dt>Saved copy folder</dt><dd><code>{data.copy.directory}</code></dd><dt>Last copy attempt</dt><dd>{when(data.copy.lastAttemptAt)}</dd><dt>Last verified copy</dt><dd>{when(data.copy.lastVerifiedAt)}</dd><dt>Latest copied file</dt><dd><code>{data.copy.lastFile??'No verified copy yet'}</code></dd></dl>{data.copy.error&&<p className="error-text">Additional copy failed: {data.copy.error}. The local backup remains available. Check the server folder/sync app, then use Back Up Now.</p>}{data.copy.cleanupError&&<p className="error-text">Copy verified, but retention cleanup failed: {data.copy.cleanupError}</p>}<p className="muted small">Online upload status is not available to DiamondPOS. Confirm it in your sync app.</p></section>}
+      <p className="muted">The local backup folder always stays on the Store Server. An optional synced-folder copy can protect against loss of that PC after your provider finishes uploading it. This page does not restore a database.</p>
     </>}
   </div>
 }

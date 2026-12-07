@@ -1,2 +1,2 @@
-# v0.3.85
-Paired mechanic phone browser page with restricted work-order lookup and diagnosis/work-performed saves, OS keyboard dictation instructions, revocation/expiry and bidirectional note conflict guards. Additive schema48; update server first, all tills next. No live store data, real messages or QuickBooks changes performed. See START-HERE.md for Git/release commands and phone setup.
+# v0.3.86
+Optional additional backup folder with server Browse, write test, verified copies, store-specific retention and separate copy warnings. Local backups remain even on copy failure. No Drive credentials/API, migration or live store/cloud changes performed. See START-HERE.md for Git/release/setup commands.

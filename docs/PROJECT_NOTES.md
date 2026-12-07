@@ -2,7 +2,7 @@
 
 > **For Claude / anyone picking this up:** read this file first. It records how the project is set up, what's done, and what's next. Keep it updated at the end of each work session.
 
-_Last updated: 3 December 2026 (paired mechanic phones)_
+_Last updated: 7 December 2026 (synced-folder backup copies)_
 
 ---
 
@@ -70,6 +70,13 @@ git tag vX.Y.Z-beta.1 && git push origin vX.Y.Z-beta.1   # beta (pre-release)
 ---
 
 ## Progress log
+
+### 7 December 2026 — v0.3.86 additional backup folder
+
+User wants a configurable Google Drive/other synced location instead of removable media. Added optional copyDirectory in saved backup settings; legacy till saves preserve an omitted destination. Primary verified local snapshots remain unchanged. Completed snapshots are streamed to a .partial file in a persistent per-store UUID subfolder, SHA256-compared and renamed to .db, then independently pruned. No deletion in the chosen parent or other store folders. Copy failures/cleanup warnings retain the prior copy success and never mark a successful local snapshot failed. Home adds additional-copy status. No provider API/OAuth; upload status is intentionally left to the desktop sync app.
+
+UI has server-only native folder picker, manual server-path input from tills, authenticated server write test, save and copy status. Test does not persist the destination. Save probes changed folders before persisting; in-flight backups reject a target change. Disabling/changing does not move/delete old files. Invalid restored paths cannot stop local backups. Test/publish/retention are asynchronous; shutdown signal cancels an active copy. No schema migration (48/minclient70 unchanged). Pre-migration snapshots stay local. See TESTING-NOTES.md and the new How To guide; actual Windows Drive sync/upload still to verify.
+
 
 ### 3 December 2026 — v0.3.85 mechanic phone notes
 
@@ -824,6 +831,9 @@ Store setup: **QuickBooks Enterprise Gold (latest)** on the same network; QuickB
 ---
 
 ## Next up (backlog, in rough priority order)
+
+- Verify86 Browse/Test/Save on Windows Store Server with a real locally available Google Drive folder; Back Up Now, inspect .db online after sync, test unavailable/paused provider and Home copy warnings. Confirm from a till that the path refers to the server and Browse is disabled.
+
 
 - Verify85 on real Android/iPhone over store Wi-Fi: pair, search WO, dictate both fields with keyboard microphone, review/save, confirm POS refresh/print, revoke, test conflict with counter edits. Confirm phone can reach the server address and does not access payments/settings.
 

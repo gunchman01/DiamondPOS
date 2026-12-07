@@ -14,6 +14,11 @@ How to write a section (newest at the top):
 
 ---
 
+## v0.3.86 - 7 Dec 2026
+- Backup Settings now lets you choose and test an additional server-side backup folder, including Google Drive or another synced location. Browse on the Store Server or enter its path from a till, save, then Back Up Now.
+- Verified local backups continue if the extra copy fails. Home and Backup Settings show separate copy status; your sync app confirms the online upload.
+- Extra copies use a store-specific subfolder and the saved retention count. Changing folders keeps old files intact. Added a Google Drive/folder setup guide under Operations → How To.
+
 ## v0.3.85 - 3 Dec 2026
 > Update the Store Server PC first, then all tills.
 - New mechanic phone page: pair from Work Order Settings, search assigned/unassigned work orders and edit diagnosis/work performed using the phone keyboard microphone or typing. Review and save back to the same ticket.

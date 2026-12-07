@@ -1,4 +1,5 @@
 export interface BackupStatus {
+  copy?:import('./backups').BackupCopyStatus|null
   intervalMinutes?: number
   nextBackupAt?: string | null
   schedulerRunning?: boolean

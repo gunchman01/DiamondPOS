@@ -69,6 +69,26 @@ For a new installation, follow Set up the Store Server, Connect another till, Co
 
 **Restoring:** there is no general Restore button on this settings page. Have the person responsible for the Store Server perform a controlled restore with all POS stations stopped, preserving the current database first. Do not replace a live database file while the server is running. After a restore, check balances, stock, recent sales and QuickBooks company/sync history before resuming integration.
 
+## Send backup copies to Google Drive or another folder
+
+**Where:** **Settings → Backups → Additional backup folder**. Configure the folder on the Store Server; no external hard drive/thumb drive or Google API key is required by DiamondPOS.
+
+1. Install/sign in to your chosen desktop sync application on the Store Server, not just on a till.
+2. Create a dedicated backup folder in the synced location. For Google Drive, prefer a locally available mirrored folder so local file access is available when the sync app/internet is unavailable. Google documents Stream/Mirror options at https://support.google.com/drive/answer/13401938 .
+3. On the Store Server open **Settings → Backups**, then **Browse on Store Server…** and select that folder. From a till you can type the full path on the server instead; Browse is intentionally disabled there.
+4. Click **Test folder**. The server creates/tests a private store subfolder and removes its probe file. Testing alone does not save the setting.
+5. Click **Save backup settings**. The interval and retention count still apply to the local backup and additional copies. Changing folders does not move or delete the previous copies.
+6. Click **Back Up Now**. This uses the saved folder, not an unsaved path in the field.
+7. Wait for the verified local backup and **Additional folder copy status**. The actual destination is shown: a DiamondPOS store-specific subfolder beneath your selected folder, so another store's backups are not pruned.
+8. Open your sync application and confirm it finishes uploading. DiamondPOS verifies the local snapshot and the copied file bytes; it cannot confirm that Google Drive/another provider has uploaded the file online.
+9. Confirm the completed .db file appears in the online account. A .partial file is not a usable completed backup. Only sync completed backup copies; do not relocate/sync the live store.db database as the backup method.
+10. Leave DiamondPOS and your sync app running as needed. Scheduled/startup/manual backups use the saved destination. A folder-copy failure keeps local backups working, shows a separate error on Home/Backup Settings, and retries on the next backup.
+11. To disable extra copies, click **Clear folder**, then **Save backup settings**. Existing copied files remain. Local verified backups continue in the usual server folder.
+
+**Retention:** each location keeps the configured recent-copy count after a new verified snapshot/copy. Only matching generated files in this store's destination subfolder are pruned. Manual files, other stores' subfolders, migration snapshots and partials are not automatically deleted. Provider synchronization can also synchronize the resulting deletions; use the retention count you actually want online.
+
+**Cloud availability:** Drive quotas, sign-in, paused sync and upload progress are managed in the sync app. A successful folder test or copy means the server could write the file, not that it is already online. No direct Google account integration is performed by DiamondPOS.
+
 ## Choose printers and test them
 
 **Where:** **Settings → Printing**, on each PC that prints.
